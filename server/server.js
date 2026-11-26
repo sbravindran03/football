@@ -38,7 +38,7 @@ const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim()
 
 function roster(room) {
   return {
-    t: 'roster', code: room.code, host: room.host, started: room.started,
+    t: 'roster', code: room.code, host: room.host, started: room.started, theme: room.theme,
     players: [...room.players.values()].map(p => ({ cid: p.cid, name: p.name, seat: p.seat, online: p.online })),
   };
 }
@@ -69,7 +69,10 @@ wss.on('connection', ws => {
       const cid = String(m.cid || '').slice(0, 40);
       if (!cid) return;
       if (m.t === 'create') {
-        room = { code: newCode(), host: cid, started: false, players: new Map(), empty: 0 };
+        room = {
+          code: newCode(), host: cid, started: false, players: new Map(), empty: 0,
+          theme: [{ skin: 'classic', names: true }, { skin: 'classic', names: true }],   // coin style per team
+        };
         rooms.set(room.code, room);
       } else {
         room = rooms.get(String(m.code || '').toUpperCase().trim());
@@ -99,6 +102,13 @@ wss.on('connection', ws => {
         if (room.started || s < 0 || s >= SEATS) return;
         if ([...room.players.values()].some(p => p.seat === s)) return;
         me.seat = s;
+        broadcast(room, roster(room));
+        break;
+      }
+      case 'theme': {                                // a player sets THEIR team's coin style
+        const skin = String(m.skin || '');
+        if (room.started || !/^[a-z]{1,12}$/.test(skin)) return;
+        room.theme[me.seat >> 1] = { skin, names: m.names !== false };
         broadcast(room, roster(room));
         break;
       }

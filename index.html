@@ -117,6 +117,23 @@
     position: absolute; display: none; z-index: 5; width: 44px; height: 44px; border-radius: 50%;
     border: none; background: #fff; font-size: 20px; box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer;
   }
+  /* ----- Coin themes ----- */
+  .themes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+  .skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .skin {
+    border: 2px solid transparent; border-radius: 10px; background: #f4f7fb; padding: 3px 0 2px; cursor: pointer;
+    font: 800 8.5px "Trebuchet MS", sans-serif; color: #8a97ab; letter-spacing: .5px;
+  }
+  .skin canvas { display: block; margin: 0 auto; }
+  .skin.on { border-color: #2a3b55; background: #fff; color: #2a3b55; }
+  .skins.locked .skin { cursor: default; }
+  .skins.locked .skin:not(.on) { opacity: .45; }
+  .name-tog {
+    display: block; width: 100%; margin-top: 6px; padding: 7px 4px; border-radius: 10px; border: 2px solid #dfe6ef;
+    background: #f4f7fb; font: 800 11px "Trebuchet MS", sans-serif; color: #5b6b82; cursor: pointer; letter-spacing: .5px;
+  }
+  .name-tog.on { background: #2a3b55; border-color: #2a3b55; color: #fff; }
+  .name-tog:disabled { cursor: default; opacity: .7; }
   #passBtn {
     position: absolute; display: none; z-index: 5; max-width: 190px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     padding: 11px 16px; border: none; border-radius: 22px;
@@ -172,6 +189,20 @@
     <button class="btn" id="playBtn">PLAY (1 PHONE)</button>
     <button class="btn blue" id="onlineBtn">🌐 PLAY ONLINE</button>
     <button class="btn alt" id="namesBtn">✎ PLAYER NAMES</button>
+    <button class="btn alt" id="themesBtn">🎨 COIN THEMES</button>
+  </div>
+</div>
+
+<!-- Coin themes (1 phone) -->
+<div class="overlay" id="themes">
+  <div class="card names-card">
+    <h2 style="color:#2a3b55">COIN THEMES</h2>
+    <p style="margin:4px 0 12px">Pick a coin style for each team, and whether the player names show on the coins.</p>
+    <div class="themes-grid">
+      <div><div class="team-h" style="color:#e8414b;font-weight:900;letter-spacing:1.5px;font-size:13px">RED</div><div id="themePick0"></div></div>
+      <div><div class="team-h" style="color:#1fa4dc;font-weight:900;letter-spacing:1.5px;font-size:13px">BLUE</div><div id="themePick1"></div></div>
+    </div>
+    <button class="btn" id="themesDone">DONE</button>
   </div>
 </div>
 
@@ -207,6 +238,8 @@
       <div><div class="team-h" style="color:#e8414b">RED</div><button class="seat r" data-seat="0"></button><button class="seat r" data-seat="1"></button></div>
       <div><div class="team-h" style="color:#1fa4dc">BLUE</div><button class="seat b" data-seat="2"></button><button class="seat b" data-seat="3"></button></div>
     </div>
+    <div class="label">COIN THEMES · YOUR TEAM PICKS ITS OWN</div>
+    <div class="themes-grid"><div id="lobbyTheme0"></div><div id="lobbyTheme1"></div></div>
     <p id="lobbyInfo" style="margin:12px 0 0;font-size:12px"></p>
     <button class="btn" id="startBtn">START MATCH</button>
     <div class="status ok" id="lobbyWait" style="color:#5b6b82"></div>
@@ -296,7 +329,7 @@ const SEGS = [
 
 // ---------- Canvas ----------
 const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d');   // swapped briefly to draw coin previews
 const pauseBtn = document.getElementById('pauseBtn');
 const skipBtn = document.getElementById('skipBtn');
 let scale = 1, dpr = 1;
@@ -1375,49 +1408,132 @@ function drawPiece(p) {
     }
   }
 
-  // coin thickness (the edge you see below the face)
-  ctx.fillStyle = '#050505';
-  ctx.beginPath(); ctx.arc(p.x, p.y + 3, p.r, 0, Math.PI * 2); ctx.fill();
-  // black rim with a subtle metallic sheen
-  const rimG = ctx.createLinearGradient(p.x, p.y - p.r, p.x, p.y + p.r);
-  rimG.addColorStop(0, '#3a3a3a'); rimG.addColorStop(0.5, '#141414'); rimG.addColorStop(1, '#000');
-  ctx.fillStyle = rimG;
-  ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-  // face: domed team colour
-  const fr = p.r - 3.5;
-  const faceG = ctx.createRadialGradient(p.x - fr * 0.35, p.y - fr * 0.4, fr * 0.1, p.x, p.y, fr * 1.05);
-  faceG.addColorStop(0, team.light); faceG.addColorStop(0.45, team.main); faceG.addColorStop(1, team.dark);
-  ctx.fillStyle = faceG;
-  ctx.beginPath(); ctx.arc(p.x, p.y, fr, 0, Math.PI * 2); ctx.fill();
-  // engraved inner ring
-  ctx.lineWidth = 1.3;
-  ctx.strokeStyle = 'rgba(0,0,0,0.28)';
-  ctx.beginPath(); ctx.arc(p.x, p.y + 0.6, fr - 2.5, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.beginPath(); ctx.arc(p.x, p.y - 0.6, fr - 2.5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-  // glossy highlight
-  ctx.save();
-  ctx.beginPath(); ctx.arc(p.x, p.y, fr, 0, Math.PI * 2); ctx.clip();
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  ctx.beginPath(); ctx.ellipse(p.x - fr * 0.25, p.y - fr * 0.55, fr * 0.75, fr * 0.4, -0.35, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-  // emblem drop shadow, then white emblem (star or name)
-  if (!(names.players[p.team][p.idx] || '')) {
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    star(p.x + 0.8, p.y + 1.4, p.r * 0.53, p.r * 0.23, -Math.PI / 2 + (p.team === 1 ? 0.25 : -0.25));
-    ctx.fill();
+  drawCoin(p, teamTheme(p.team));
+}
+
+// ---------- Coin themes ----------
+// Every style keeps the team colour so red vs blue is always clear.
+const SKINS = [
+  { id: 'classic', name: 'CLASSIC' },
+  { id: 'metal',   name: 'METAL' },
+  { id: 'neon',    name: 'NEON' },
+  { id: 'stripes', name: 'JERSEY' },
+  { id: 'wood',    name: 'WOOD' },
+  { id: 'gold',    name: 'GOLD' },
+];
+const SKIN_IDS = SKINS.map(s => s.id);
+const DEFAULT_THEME = { skin: 'classic', names: true };
+// Coin style + "names on coins" for a team: online from the room, else this phone's choice
+function teamTheme(t) {
+  const th = net.on && net.roster && net.roster.theme ? net.roster.theme[t] : localTheme[t];
+  return th && SKIN_IDS.includes(th.skin) ? th : DEFAULT_THEME;
+}
+let localTheme = [{ ...DEFAULT_THEME }, { ...DEFAULT_THEME }];
+try {
+  const s = JSON.parse(localStorage.getItem('ff_theme'));
+  if (Array.isArray(s) && s.length === 2) localTheme = s.map(x => ({ skin: SKIN_IDS.includes(x.skin) ? x.skin : 'classic', names: x.names !== false }));
+} catch (_) {}
+const saveLocalTheme = () => { try { localStorage.setItem('ff_theme', JSON.stringify(localTheme)); } catch (_) {} };
+
+function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); }
+
+function drawCoin(p, theme) {
+  const team = TEAM[p.team], x = p.x, y = p.y, r = p.r, skin = theme.skin;
+  const fr = r - 3.5;                       // face radius inside the rim
+  let ink = '#ffffff', inkEdge = team.dark, glow = 0;
+
+  // edge (coin thickness under the face)
+  ctx.fillStyle = skin === 'wood' ? '#3d2410' : skin === 'gold' ? '#7a5a12' : skin === 'metal' ? '#4a4f57' : '#050505';
+  circle(x, y + 3, r); ctx.fill();
+
+  // rim
+  let rim;
+  if (skin === 'metal') { rim = ctx.createLinearGradient(x, y - r, x, y + r); rim.addColorStop(0, '#f3f5f8'); rim.addColorStop(0.5, '#8d939c'); rim.addColorStop(1, '#d6dae0'); }
+  else if (skin === 'gold') { rim = ctx.createLinearGradient(x - r, y - r, x + r, y + r); rim.addColorStop(0, '#fff3b0'); rim.addColorStop(0.45, '#e2b23a'); rim.addColorStop(1, '#9c7214'); }
+  else if (skin === 'wood') { rim = ctx.createLinearGradient(x, y - r, x, y + r); rim.addColorStop(0, '#b97d45'); rim.addColorStop(1, '#6e4420'); }
+  else if (skin === 'stripes') rim = '#ffffff';
+  else if (skin === 'neon') rim = '#0b0e14';
+  else { rim = ctx.createLinearGradient(x, y - r, x, y + r); rim.addColorStop(0, '#3a3a3a'); rim.addColorStop(0.5, '#141414'); rim.addColorStop(1, '#000'); }
+  ctx.fillStyle = rim; circle(x, y, r); ctx.fill();
+  if (skin === 'wood') {                    // wood grain rings on the rim
+    ctx.strokeStyle = 'rgba(60,30,10,0.35)'; ctx.lineWidth = 0.8;
+    for (const k of [0.93, 0.86]) { circle(x, y, r * k); ctx.stroke(); }
   }
-  ctx.fillStyle = '#ffffff';
-  const label = (names.players[p.team][p.idx] || '').toUpperCase();
+  if (skin === 'gold') {                    // milled edge like a real coin
+    ctx.strokeStyle = 'rgba(120,85,10,0.55)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 28; i++) {
+      const a = i / 28 * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * (r - 0.5), y + Math.sin(a) * (r - 0.5));
+      ctx.lineTo(x + Math.cos(a) * (r - 2.6), y + Math.sin(a) * (r - 2.6)); ctx.stroke();
+    }
+  }
+
+  // face
+  ctx.save();
+  circle(x, y, fr); ctx.clip();
+  if (skin === 'neon') {
+    ctx.fillStyle = '#121722'; ctx.fillRect(x - fr, y - fr, fr * 2, fr * 2);
+    ink = team.light; inkEdge = 'rgba(0,0,0,0.6)'; glow = 8;
+  } else if (skin === 'stripes') {
+    // football-shirt stripes in the team colour
+    ctx.fillStyle = team.main; ctx.fillRect(x - fr, y - fr, fr * 2, fr * 2);
+    ctx.fillStyle = '#ffffff';
+    const w = fr * 2 / 5;
+    for (const i of [1, 3]) ctx.fillRect(x - fr + i * w, y - fr, w, fr * 2);
+    ctx.fillStyle = team.dark; ctx.fillRect(x - fr, y - fr, fr * 2, fr * 0.32);   // collar band
+    ink = '#ffffff'; inkEdge = team.dark;
+  } else if (skin === 'wood') {
+    // painted wooden counter: team paint with a worn wood ring showing
+    ctx.fillStyle = '#c08a52'; ctx.fillRect(x - fr, y - fr, fr * 2, fr * 2);
+    const g = ctx.createRadialGradient(x - fr * 0.3, y - fr * 0.3, 1, x, y, fr * 0.85);
+    g.addColorStop(0, team.light); g.addColorStop(1, team.main);
+    ctx.fillStyle = g; circle(x, y, fr * 0.82); ctx.fill();
+  } else if (skin === 'metal') {
+    const g = ctx.createRadialGradient(x - fr * 0.4, y - fr * 0.45, 1, x, y, fr * 1.05);
+    g.addColorStop(0, team.light); g.addColorStop(0.55, team.main); g.addColorStop(1, team.dark);
+    ctx.fillStyle = g; ctx.fillRect(x - fr, y - fr, fr * 2, fr * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)'; ctx.lineWidth = 0.7;   // brushed-metal rings
+    for (let k = 3; k < fr; k += 2.2) { circle(x, y, k); ctx.stroke(); }
+  } else if (skin === 'gold') {
+    const g = ctx.createRadialGradient(x - fr * 0.35, y - fr * 0.4, 1, x, y, fr * 1.05);
+    g.addColorStop(0, team.light); g.addColorStop(0.5, team.main); g.addColorStop(1, team.dark);
+    ctx.fillStyle = g; ctx.fillRect(x - fr, y - fr, fr * 2, fr * 2);
+    ink = '#ffe58a'; inkEdge = '#6b4a05';
+  } else {
+    const g = ctx.createRadialGradient(x - fr * 0.35, y - fr * 0.4, fr * 0.1, x, y, fr * 1.05);
+    g.addColorStop(0, team.light); g.addColorStop(0.45, team.main); g.addColorStop(1, team.dark);
+    ctx.fillStyle = g; ctx.fillRect(x - fr, y - fr, fr * 2, fr * 2);
+  }
+  // glossy highlight (not on neon / wood: they are matt)
+  if (skin !== 'neon' && skin !== 'wood') {
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath(); ctx.ellipse(x - fr * 0.25, y - fr * 0.55, fr * 0.75, fr * 0.4, -0.35, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  // inner ring
+  if (skin === 'neon') {
+    ctx.save(); ctx.shadowColor = team.main; ctx.shadowBlur = 10;
+    ctx.strokeStyle = team.light; ctx.lineWidth = 2.2; circle(x, y, fr - 1.5); ctx.stroke(); ctx.restore();
+  } else if (skin === 'classic' || skin === 'metal' || skin === 'gold') {
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = skin === 'gold' ? 'rgba(255,229,138,0.7)' : 'rgba(0,0,0,0.28)';
+    ctx.beginPath(); ctx.arc(x, y + 0.6, fr - 2.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.arc(x, y - 0.6, fr - 2.5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  }
+
+  // emblem: the player's name (if this team shows names) or a star
+  const label = theme.names ? (names.players[p.team][p.idx] || '').toUpperCase() : '';
+  ctx.save();
+  if (glow) { ctx.shadowColor = team.main; ctx.shadowBlur = glow; }
   if (label) {
     // Name on the coin, shrunk to fit; flipped for the top (blue) player so they can read it.
-    ctx.save();
-    ctx.translate(p.x, p.y);
+    ctx.translate(x, y);
     if (p.team === 1) ctx.rotate(Math.PI);
-    // Fit long names: shrink the font down to 8, then squeeze the letters sideways.
-    let size = Math.round(p.r * 0.56);
+    let size = Math.round(r * 0.56);
     ctx.font = `900 ${size}px "Trebuchet MS", sans-serif`;
-    const maxW = (p.r - 3.5) * 2 - 1;
+    const maxW = fr * 2 - 1;
     let w = ctx.measureText(label).width;
     if (w > maxW) {
       size = Math.max(7, size * maxW / w);
@@ -1426,14 +1542,29 @@ function drawPiece(p) {
       if (w > maxW) ctx.scale(maxW / w, 1);
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 2; ctx.strokeStyle = team.dark; ctx.lineJoin = 'round';
+    ctx.lineWidth = 2; ctx.strokeStyle = inkEdge; ctx.lineJoin = 'round';
     ctx.strokeText(label, 0, 1);
-    ctx.fillText(label, 0, 1);
-    ctx.restore();
+    ctx.fillStyle = ink; ctx.fillText(label, 0, 1);
   } else {
-    star(p.x, p.y, p.r * 0.53, p.r * 0.23, -Math.PI / 2 + (p.team === 1 ? 0.25 : -0.25));
-    ctx.fill();
+    const rot = -Math.PI / 2 + (p.team === 1 ? 0.25 : -0.25);
+    if (skin === 'stripes') ink = team.dark;   // a white star would vanish on the white stripes
+    if (!glow) { ctx.fillStyle = 'rgba(0,0,0,0.3)'; star(x + 0.8, y + 1.4, r * 0.53, r * 0.23, rot); ctx.fill(); }
+    ctx.fillStyle = ink; star(x, y, r * 0.53, r * 0.23, rot); ctx.fill();
   }
+  ctx.restore();
+}
+
+// Small preview coin on a separate canvas (themes screen / lobby)
+function drawCoinPreview(cv, t, theme) {
+  const k = window.devicePixelRatio || 1, size = 46;
+  if (cv.width !== size * k) { cv.width = cv.height = size * k; cv.style.width = cv.style.height = size + 'px'; }
+  const c2 = cv.getContext('2d'), saved = ctx;
+  c2.setTransform(k, 0, 0, k, 0, 0); c2.clearRect(0, 0, size, size);
+  ctx = c2;
+  try {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; circle(23 + 2.5, 21 + 3.5, 18); ctx.fill();
+    drawCoin({ x: 23, y: 21, r: 18, team: t, idx: 1 }, theme);
+  } finally { ctx = saved; }
 }
 
 function drawBall() {
@@ -2057,6 +2188,11 @@ function renderLobby() {
     btn.firstChild.textContent = role;
     btn.lastChild.textContent = p ? p.name + (p.cid === r.host ? ' ★' : '') : '+ SIT HERE';
   });
+  // each team picks its own coin style + names on/off; you can only change your own team's
+  for (let t = 0; t < 2; t++) {
+    renderThemePicker($('lobbyTheme' + t), t, teamTheme(t), net.mySeat >= 0 && myTeam() === t && !r.started,
+      th => netSend({ t: 'theme', skin: th.skin, names: th.names }));
+  }
   const counts = [0, 1].map(t => r.players.filter(p => (p.seat >> 1) === t).length);
   const isHost = r.host === net.cid;
   const ready = counts[0] > 0 && counts[1] > 0;
@@ -2095,7 +2231,38 @@ function setOverButtons() {
 // ---------- UI ----------
 const $ = id => document.getElementById(id);
 function show(id) { $(id).classList.add('show'); }
-function hideAll() { ['menu', 'pause', 'over', 'names', 'online', 'lobby'].forEach(id => $(id).classList.remove('show')); }
+function hideAll() { ['menu', 'pause', 'over', 'names', 'online', 'lobby', 'themes'].forEach(id => $(id).classList.remove('show')); }
+
+// ----- Coin theme picker (used on the themes screen and in the online lobby) -----
+// editable = false shows the other team's choice without letting this phone change it
+function renderThemePicker(box, t, theme, editable, onChange) {
+  if (!box.firstChild) {
+    box.innerHTML = `<div class="skins">${SKINS.map(s => `<div class="skin" data-skin="${s.id}"><canvas></canvas>${s.name}</div>`).join('')}</div>` +
+      `<button class="name-tog"></button>`;
+    box.querySelector('.skins').addEventListener('click', e => {
+      const el = e.target.closest('.skin');
+      if (el && box._editable) box._onChange({ skin: el.dataset.skin, names: box._theme.names });
+    });
+    box.querySelector('.name-tog').addEventListener('click', () => {
+      if (box._editable) box._onChange({ skin: box._theme.skin, names: !box._theme.names });
+    });
+  }
+  box._theme = theme; box._editable = editable; box._onChange = onChange;
+  box.querySelector('.skins').classList.toggle('locked', !editable);
+  box.querySelectorAll('.skin').forEach(el => {
+    el.classList.toggle('on', el.dataset.skin === theme.skin);
+    drawCoinPreview(el.querySelector('canvas'), t, { skin: el.dataset.skin, names: theme.names });
+  });
+  const tog = box.querySelector('.name-tog');
+  tog.textContent = theme.names ? 'NAMES ON COINS: ON' : 'NAMES ON COINS: OFF';
+  tog.classList.toggle('on', theme.names);
+  tog.disabled = !editable;
+}
+function renderThemesScreen() {
+  for (let t = 0; t < 2; t++) renderThemePicker($('themePick' + t), t, localTheme[t], true, th => {
+    localTheme[t] = th; saveLocalTheme(); renderThemesScreen();
+  });
+}
 
 // ----- Names screen -----
 for (let t = 0; t < 2; t++) {
@@ -2116,6 +2283,8 @@ function saveNames() {
   try { localStorage.setItem('ff_names', JSON.stringify(names)); } catch (_) {}
 }
 $('namesBtn').onclick = () => { fillNameInputs(); hideAll(); show('names'); };
+$('themesBtn').onclick = () => { hideAll(); show('themes'); renderThemesScreen(); };
+$('themesDone').onclick = () => { hideAll(); show('menu'); };
 $('namesDone').onclick = () => { saveNames(); hideAll(); show('menu'); };
 $('namesClear').onclick = () => {
   const keep = names; names = cloneNames(DEFAULT_NAMES); fillNameInputs(); names = keep;

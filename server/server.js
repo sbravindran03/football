@@ -26,6 +26,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws' });
 const rooms = new Map();   // code -> room
 const SEATS = 4;
+const TOUR_MAX = 8;      // players in an online tournament room
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';   // no I / O (look like 1 / 0)
 
 function newCode() {
@@ -44,6 +45,7 @@ const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim()
 function roster(room) {
   return {
     t: 'roster', code: room.code, host: room.host, started: room.started, theme: room.theme, arena: room.arena,
+    kind: room.kind, tour: room.tour,
     players: [...room.players.values()].map(p => ({ cid: p.cid, name: p.name, seat: p.seat, online: p.online })),
   };
 }
@@ -78,6 +80,8 @@ wss.on('connection', ws => {
           code: newCode(), host: cid, started: false, players: new Map(), empty: 0,
           theme: [{ skin: 'classic', names: true }, { skin: 'classic', names: true }],   // coin style per team
           arena: validArena(m.arena) ? m.arena : 'classic',                                // stadium (host picks)
+          // 'tour' = online tournament room: up to 8 players, 2 play each match, the rest watch
+          kind: m.kind === 'tour' ? 'tour' : 'match', tour: null,
         };
         rooms.set(room.code, room);
       } else {
@@ -89,9 +93,11 @@ wss.on('connection', ws => {
         if (old.ws && old.ws !== ws) try { old.ws.close(); } catch (_) {}
         old.ws = ws; old.online = true; me = old;
       } else {
-        if (room.started) { send(ws, { t: 'error', msg: 'That match has already started' }); room = null; return; }
-        const seat = freeSeat(room);
-        if (seat < 0) { send(ws, { t: 'error', msg: 'Room is full (4 players)' }); room = null; return; }
+        const isTour = room.kind === 'tour';
+        if (room.started && !isTour) { send(ws, { t: 'error', msg: 'That match has already started' }); room = null; return; }
+        // tournament rooms: everyone waits as a spectator (seat -1) until it is their match
+        const seat = isTour ? (room.players.size < TOUR_MAX ? -1 : -2) : freeSeat(room);
+        if (seat === -2 || (!isTour && seat < 0)) { send(ws, { t: 'error', msg: isTour ? 'Tournament is full (8 players)' : 'Room is full (4 players)' }); room = null; return; }
         me = { cid, name: cleanName(m.name), seat, online: true, ws };
         room.players.set(cid, me);
       }
@@ -105,7 +111,7 @@ wss.on('connection', ws => {
     switch (m.t) {
       case 'seat': {
         const s = m.seat | 0;
-        if (room.started || s < 0 || s >= SEATS) return;
+        if (room.started || room.kind === 'tour' || s < 0 || s >= SEATS) return;
         if ([...room.players.values()].some(p => p.seat === s)) return;
         me.seat = s;
         broadcast(room, roster(room));
@@ -118,13 +124,13 @@ wss.on('connection', ws => {
         break;
       case 'theme': {                                // a player sets THEIR team's coin style
         const skin = String(m.skin || '');
-        if (room.started || !/^[a-z]{1,12}$/.test(skin)) return;
+        if (room.started || me.seat < 0 || !/^[a-z]{1,12}$/.test(skin)) return;
         room.theme[me.seat >> 1] = { skin, names: m.names !== false };
         broadcast(room, roster(room));
         break;
       }
       case 'start': {
-        if (me.cid !== room.host || room.started) return;
+        if (me.cid !== room.host || room.started || room.kind === 'tour') return;
         const teams = [0, 1].map(t => [...room.players.values()].filter(p => (p.seat >> 1) === t).length);
         if (!teams[0] || !teams[1]) { send(ws, { t: 'error', msg: 'Each team needs at least 1 player' }); return; }
         room.started = true;
@@ -132,10 +138,29 @@ wss.on('connection', ws => {
         broadcast(room, roster(room));
         break;
       }
+      case 'tour':                                   // host: the tournament bracket/table, shared with everyone
+        if (me.cid !== room.host || room.kind !== 'tour') return;
+        if (JSON.stringify(m.tour || null).length > 20000) return;
+        room.tour = m.tour || null;
+        broadcast(room, roster(room));
+        break;
+      case 'tourMatch': {                            // host: start the next match between players a and b
+        if (me.cid !== room.host || room.kind !== 'tour' || room.started) return;
+        const a = room.players.get(m.a), b = room.players.get(m.b);
+        if (!a || !b || a === b || !a.online || !b.online) { send(ws, { t: 'error', msg: 'One of those players is not here' }); return; }
+        for (const p of room.players.values()) p.seat = -1;   // everyone else watches
+        a.seat = 0; b.seat = 2;                                 // RED vs BLUE
+        room.started = true;
+        broadcast(room, roster(room));                          // seats first, so the host knows who plays
+        broadcast(room, { t: 'start' });
+        break;
+      }
       case 'lobby':                                  // host: back to the lobby after a match
         if (me.cid !== room.host) return;
         room.started = false;
-        for (const [cid, p] of room.players) if (!p.online) room.players.delete(cid);
+        if (room.kind === 'tour') for (const p of room.players.values()) p.seat = -1;
+        // (tournament players who dropped keep their place, they can come back between matches)
+        for (const [cid, p] of room.players) if (!p.online && room.kind !== 'tour') room.players.delete(cid);
         broadcast(room, { t: 'lobby' });
         broadcast(room, roster(room));
         break;
@@ -143,7 +168,7 @@ wss.on('connection', ws => {
         if (me.cid !== room.host) return;
         broadcast(room, m, me.cid);
         break;
-      case 'shot': case 'skip': case 'passTurn':     // player -> host
+      case 'shot': case 'skip': case 'passTurn': case 'celebrate':   // player -> host
         if (host) send(host.ws, { ...m, seat: me.seat });
         break;
       case 'aim': case 'ping': case 'chat':          // player -> everyone else
@@ -161,16 +186,23 @@ wss.on('connection', ws => {
 
   ws.on('close', () => {
     if (!room || !me || me.ws !== ws) return;
-    if (!room.started) return removePlayer(room, me.cid);
-    me.online = false; me.ws = null;               // keep the seat so they can re-join
+    if (!room.started && room.kind !== 'tour') return removePlayer(room, me.cid);
+    me.online = false; me.ws = null;               // keep the seat (and tournament place) so they can re-join
     broadcast(room, roster(room));
-    // The host's phone runs the match: if it doesn't come back soon, end it for everyone
     if (me.cid === room.host) {
       const r = room, host = me;
       setTimeout(() => {
-        if (!host.online && r.started && rooms.get(r.code) === r) {
+        if (host.online || rooms.get(r.code) !== r) return;
+        if (r.started) {
+          // The host's phone runs the match: it didn't come back, so the match ends for everyone
           broadcast(r, { t: 'hostLeft' });
           rooms.delete(r.code);
+        } else {
+          // tournament between matches: someone else who is here becomes the host
+          const next = [...r.players.values()].find(p => p.online);
+          if (!next) return;
+          r.host = next.cid;
+          broadcast(r, roster(r));
         }
       }, 20000);
     }

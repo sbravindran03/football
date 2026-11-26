@@ -82,6 +82,48 @@
   .names-grid input.team-in { color: #fff; border: none; font-size: 16px; }
   .names-grid input.team-in::placeholder { color: rgba(255,255,255,.8); }
   .names-grid input.team-in.r { background: #e8414b; } .names-grid input.team-in.b { background: #1fa4dc; }
+  /* ----- Menu rows, vs computer, tournament ----- */
+  .row2, .row3 { display: grid; gap: 8px; }
+  .row2 { grid-template-columns: 1fr 1fr; }
+  .row3 { grid-template-columns: 1fr 1fr 1fr; }
+  .row2 .btn { font-size: 15px; padding: 14px 4px; }
+  .row3 .btn { font-size: 12px; padding: 9px 2px; line-height: 1.3; }
+  .btn.orange { background: #ff8a3d; box-shadow: 0 4px 0 #d0651f; }
+  .btn.orange:active { box-shadow: 0 1px 0 #d0651f; }
+  .btn.gold { background: #f2b81c; box-shadow: 0 4px 0 #c08a00; color: #2a3b55; }
+  .btn.gold:active { box-shadow: 0 1px 0 #c08a00; }
+  .seg button:disabled { opacity: .35; cursor: default; }
+  .tour-names { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tour-names input {
+    width: 100%; padding: 8px; border-radius: 10px; border: 2px solid #dfe6ef; background: #f4f7fb;
+    font: 800 14px "Trebuchet MS", sans-serif; text-align: center; color: #2a3b55; text-transform: uppercase;
+    user-select: text; -webkit-user-select: text;
+  }
+  .tour-round { font: 900 11px "Trebuchet MS", sans-serif; color: #8a97ab; letter-spacing: 1.5px; margin: 12px 0 4px; }
+  .tour-m {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; padding: 7px 8px; margin-bottom: 4px;
+    border-radius: 10px; background: #f4f7fb; font: 800 13px "Trebuchet MS", sans-serif; color: #2a3b55;
+  }
+  .tour-m .a { text-align: right; } .tour-m .b { text-align: left; }
+  .tour-m .sc { color: #8a97ab; font-size: 12px; min-width: 44px; text-align: center; }
+  .tour-m .w { color: #3cc46a; } .tour-m .l { color: #b0bac8; text-decoration: line-through; }
+  .tour-m.next { background: #fff7d6; box-shadow: 0 0 0 2px #f2b81c; }
+  .tour-table { width: 100%; border-collapse: collapse; font: 800 12px "Trebuchet MS", sans-serif; color: #2a3b55; }
+  .tour-table th { color: #8a97ab; font-size: 10px; letter-spacing: 1px; padding: 4px 2px; }
+  .tour-table td { padding: 6px 2px; border-top: 1px solid #edf1f6; text-align: center; }
+  .tour-table td.n { text-align: left; }
+  .tour-table tr.top td { color: #c08a00; }
+  .ot-players { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .ot-players span {
+    padding: 6px 10px; border-radius: 14px; background: #2a3b55; color: #fff; font: 800 12px "Trebuchet MS", sans-serif;
+  }
+  .ot-players span.me { box-shadow: 0 0 0 2px #ffe14d; }
+  .ot-players span.off { background: #b0bac8; }
+  .ot-next { margin-top: 10px; font: 800 13px "Trebuchet MS", sans-serif; color: #5b6b82; }
+  .ot-next.mine { color: #c08a00; font-size: 15px; animation: trophy 1.4s ease-in-out infinite; }
+  .trophy { font-size: 74px; line-height: 1; margin: 6px 0; animation: trophy 1.4s ease-in-out infinite; }
+  @keyframes trophy { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+  .champ { font: 900 30px "Trebuchet MS", sans-serif; color: #c08a00; letter-spacing: 1px; }
   /* ----- Online ----- */
   .btn.blue { background: #1fa4dc; box-shadow: 0 4px 0 #11739e; }
   .btn.blue:active { box-shadow: 0 1px 0 #11739e; }
@@ -143,6 +185,20 @@
   }
   .name-tog.on { background: #2a3b55; border-color: #2a3b55; color: #fff; }
   .name-tog:disabled { cursor: default; opacity: .7; }
+  #celebPanel {
+    position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 7; display: none;
+    width: min(320px, calc(100vw - 32px)); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    background: rgba(20,30,45,.92); border-radius: 18px; padding: 10px; box-shadow: 0 6px 0 rgba(0,0,0,.2);
+  }
+  #celebPanel.show { display: grid; }
+  #celebPanel.flip { bottom: auto; top: 72px; transform: translateX(-50%) rotate(180deg); }
+  #celebPanel .celeb-h { grid-column: 1 / -1; text-align: center; color: #ffe14d; font: 900 13px "Trebuchet MS", sans-serif; letter-spacing: 1px; }
+  #celebPanel button {
+    border: none; border-radius: 12px; background: #fff; color: #2a3b55; padding: 6px 2px 5px; cursor: pointer;
+    font: 800 10px "Trebuchet MS", sans-serif; letter-spacing: .5px;
+  }
+  #celebPanel button span { display: block; font-size: 24px; line-height: 1.2; }
+  #celebPanel button:active { transform: scale(.94); }
   #passBtn {
     position: absolute; display: none; z-index: 5; max-width: 190px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     padding: 11px 16px; border: none; border-radius: 22px;
@@ -173,16 +229,17 @@
   <button id="skipBtn" aria-label="Skip replay">SKIP ⏭</button>
   <button id="chatBtn" aria-label="Quick chat">💬</button>
   <button id="passBtn" aria-label="Pass the turn to your teammate">PASS ↪</button>
+  <div id="celebPanel"></div>
   <div id="chatPanel"></div>
 </div>
 <div id="chatFeed"></div>
 
 <!-- Menu -->
 <div class="overlay show" id="menu">
-  <div class="card">
+  <div class="card names-card">
     <h1><span class="r">FLICK</span> <span class="b">FOOTBALL</span></h1>
     <div class="demo"><div class="disc r">★</div><div class="disc b">★</div></div>
-    <p>2 players, 1 phone. Drag back from one of your discs, aim, and let go to shoot. Then pass the phone!</p>
+    <p>Drag back from one of your discs, aim, and let go to shoot!</p>
     <div class="label">GOALS TO WIN</div>
     <div class="seg" id="goalSeg">
       <button data-v="1">1</button><button data-v="3" class="on">3</button><button data-v="5">5</button>
@@ -195,11 +252,61 @@
     <div class="seg" id="timerSeg">
       <button data-v="0">Off</button><button data-v="15">15s</button><button data-v="30" class="on">30s</button>
     </div>
-    <button class="btn" id="playBtn">PLAY (1 PHONE)</button>
+    <button class="btn" id="playBtn">▶ PLAY ON 1 PHONE</button>
+    <div class="row2">
+      <button class="btn orange" id="cpuBtn">🤖 VS COMPUTER</button>
+      <button class="btn gold" id="tourBtn">🏆 TOURNAMENT</button>
+    </div>
     <button class="btn blue" id="onlineBtn">🌐 PLAY ONLINE</button>
-    <button class="btn alt" id="namesBtn">✎ PLAYER NAMES</button>
-    <button class="btn alt" id="themesBtn">🎨 COIN THEMES</button>
-    <button class="btn alt" id="arenasBtn">🏟 STADIUM</button>
+    <div class="row3">
+      <button class="btn alt" id="namesBtn">✎<br>NAMES</button>
+      <button class="btn alt" id="themesBtn">🎨<br>COINS</button>
+      <button class="btn alt" id="arenasBtn">🏟<br>STADIUM</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vs computer -->
+<div class="overlay" id="cpuScreen">
+  <div class="card">
+    <h2 style="color:#2a3b55">🤖 VS COMPUTER</h2>
+    <p style="margin:4px 0 6px">You are <b style="color:#e8414b">RED</b> (bottom). The computer plays <b style="color:#1fa4dc">BLUE</b>.</p>
+    <div class="label">DIFFICULTY</div>
+    <div class="seg" id="cpuSeg">
+      <button data-v="easy">EASY</button><button data-v="medium" class="on">MEDIUM</button><button data-v="hard">HARD</button>
+    </div>
+    <p id="cpuInfo" style="font-size:12px;margin:10px 0 0"></p>
+    <button class="btn orange" id="cpuPlay">PLAY</button>
+    <button class="btn alt" id="cpuBack">BACK</button>
+  </div>
+</div>
+
+<!-- Tournament (one phone) -->
+<div class="overlay" id="tourScreen">
+  <div class="card names-card">
+    <div id="tourSetup">
+      <h2 style="color:#2a3b55">🏆 TOURNAMENT</h2>
+      <p style="margin:4px 0 6px">Friends take turns on this phone. Each player is a team.</p>
+      <div class="label">FORMAT</div>
+      <div class="seg" id="tourFmt"><button data-v="ko" class="on">KNOCKOUT</button><button data-v="league">LEAGUE</button></div>
+      <div class="label">PLAYERS</div>
+      <div class="seg" id="tourCount">
+        <button data-v="3">3</button><button data-v="4" class="on">4</button><button data-v="5">5</button>
+        <button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button>
+      </div>
+      <div class="label">NAMES</div>
+      <div class="tour-names" id="tourNames"></div>
+      <p id="tourFmtInfo" style="font-size:12px;margin:8px 0 0"></p>
+      <button class="btn gold" id="tourStart">START TOURNAMENT</button>
+      <button class="btn alt" id="tourBack">BACK</button>
+    </div>
+    <div id="tourView" style="display:none">
+      <h2 style="color:#2a3b55" id="tourTitle">🏆 KNOCKOUT</h2>
+      <div id="tourBody"></div>
+      <button class="btn gold" id="tourPlay">PLAY NEXT MATCH</button>
+      <button class="btn alt" id="tourMenu">MAIN MENU</button>
+      <button class="btn alt" id="tourEnd" style="background:#e8414b;box-shadow:0 4px 0 #b5262f">END TOURNAMENT</button>
+    </div>
   </div>
 </div>
 
@@ -233,7 +340,10 @@
     <p style="margin:4px 0 6px">Up to 4 players: 2 vs 2 or 1 vs 1, each on their own phone.</p>
     <div class="label">YOUR NAME</div>
     <input class="txt" id="myName" maxlength="10" placeholder="NAME" autocomplete="off">
-    <button class="btn" id="createBtn">CREATE ROOM</button>
+    <div class="row2">
+      <button class="btn" id="createBtn">CREATE ROOM<br><small style="font-size:11px;opacity:.85">1v1 / 2v2</small></button>
+      <button class="btn gold" id="createTourBtn">🏆 TOURNAMENT<br><small style="font-size:11px;opacity:.85">up to 8 players</small></button>
+    </div>
     <div class="label">OR JOIN A FRIEND'S ROOM</div>
     <div class="row">
       <input class="txt code" id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off">
@@ -253,15 +363,35 @@
   <div class="card names-card">
     <div class="label" style="margin-top:0">ROOM CODE</div>
     <div class="roomcode" id="roomCode">----</div>
-    <p style="margin:4px 0 8px">Friends tap <b>PLAY ONLINE</b>, type this code and tap <b>JOIN</b>. Tap a seat to move.</p>
-    <div class="seats">
+    <p style="margin:4px 0 8px">Friends tap <b>PLAY ONLINE</b>, type this code and tap <b>JOIN</b>.<span id="seatHint"> Tap a seat to move.</span></p>
+    <!-- online tournament room: players + bracket/table instead of seats -->
+    <div id="otBox" style="display:none">
+      <div class="label" id="otPlayersLabel">PLAYERS</div>
+      <div class="ot-players" id="otPlayers"></div>
+      <div id="otSetup">
+        <div class="label">FORMAT · THE HOST (★) PICKS</div>
+        <div class="seg" id="otFmt"><button data-v="ko" class="on">KNOCKOUT</button><button data-v="league">LEAGUE</button></div>
+        <p id="otFmtInfo" style="font-size:12px;margin:8px 0 0"></p>
+        <button class="btn gold" id="otStart">START TOURNAMENT</button>
+      </div>
+      <div id="otView">
+        <h2 style="color:#2a3b55;margin-top:10px" id="otTitle">🏆 KNOCKOUT</h2>
+        <div id="otBody"></div>
+        <div class="ot-next" id="otNext"></div>
+        <button class="btn gold" id="otPlay">PLAY NEXT MATCH</button>
+        <button class="btn alt" id="otEnd" style="background:#e8414b;box-shadow:0 4px 0 #b5262f">END TOURNAMENT</button>
+      </div>
+    </div>
+    <div class="seats" id="lobbySeats">
       <div><div class="team-h" style="color:#e8414b">RED</div><button class="seat r" data-seat="0"></button><button class="seat r" data-seat="1"></button></div>
       <div><div class="team-h" style="color:#1fa4dc">BLUE</div><button class="seat b" data-seat="2"></button><button class="seat b" data-seat="3"></button></div>
     </div>
     <div class="label">STADIUM · THE HOST (★) PICKS</div>
     <div id="lobbyArena"></div>
-    <div class="label">COIN THEMES · YOUR TEAM PICKS ITS OWN</div>
-    <div class="themes-grid"><div id="lobbyTheme0"></div><div id="lobbyTheme1"></div></div>
+    <div id="lobbyCoins">
+      <div class="label">COIN THEMES · YOUR TEAM PICKS ITS OWN</div>
+      <div class="themes-grid"><div id="lobbyTheme0"></div><div id="lobbyTheme1"></div></div>
+    </div>
     <p id="lobbyInfo" style="margin:12px 0 0;font-size:12px"></p>
     <button class="btn" id="startBtn">START MATCH</button>
     <div class="status ok" id="lobbyWait" style="color:#5b6b82"></div>
@@ -306,6 +436,7 @@
     <h2 id="winText">RED WINS!</h2>
     <p id="finalScore" style="font-size:22px;font-weight:900;color:#2a3b55">3 - 1</p>
     <div id="statsBox"></div>
+    <button class="btn gold" id="tourNextBtn" style="display:none">🏆 CONTINUE TOURNAMENT</button>
     <button class="btn" id="rematchBtn">REMATCH</button>
     <button class="btn blue" id="lobbyBtn" style="display:none">BACK TO LOBBY</button>
     <button class="btn alt" id="menuBtn2">MAIN MENU</button>
@@ -492,22 +623,54 @@ const sfx = {
   whoosh: () => tone(900, 0.35, 'sine', 0.08, 200),
   // Referee whistle (used for full time / penalties intro)
   whistle: () => { tone(2000, 0.18, 'sine', 0.18); tone(2000, 0.5, 'sine', 0.18, 1700, 0.25); },
-  // Goal celebration: crowd roar + air horn blasts + victory fanfare
-  goal: () => {
-    crowdRoar(3.2);
-    airHorn(0.05); airHorn(0.45); airHorn(0.85, 0.7);
-    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.16, null, 0.25 + i * 0.12));
-    tone(1047, 0.6, 'triangle', 0.16, null, 0.75);
-    tone(1319, 0.6, 'triangle', 0.12, null, 0.75);
+  // Goal: each stadium has its own goal sound, then the scoring team's fans sing their chant
+  goal: (team = 0) => {
+    const a = currentArena().id;
+    if (a === 'beach') {
+      // steel-drum tune + a gentle cheer
+      crowdRoar(2.2);
+      [784, 988, 1175, 988, 1319, 1175, 1568].forEach((f, i) => { tone(f, 0.18, 'sine', 0.14, null, 0.1 + i * 0.13); tone(f * 2, 0.08, 'sine', 0.04, null, 0.1 + i * 0.13); });
+    } else if (a === 'snow') {
+      // sleigh bells + chimes
+      crowdRoar(2.4);
+      for (let i = 0; i < 10; i++) clap(0.05 + i * 0.11, 0.18);
+      [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.5, 'sine', 0.1, null, 0.2 + i * 0.18));
+    } else if (a === 'futsal') {
+      // indoor arena buzzer
+      tone(196, 0.75, 'square', 0.12); tone(198, 0.75, 'square', 0.08);
+      crowdRoar(2.6);
+      [523, 659, 784].forEach((f, i) => tone(f, 0.2, 'triangle', 0.14, null, 0.85 + i * 0.12));
+    } else {
+      // big stadiums: huge roar + air horns (+ firework pops at night) + fanfare
+      const big = a === 'stadium' || a === 'night';
+      crowdRoar(big ? 4 : 3.2);
+      airHorn(0.05); airHorn(0.45); airHorn(0.85, 0.7);
+      if (a === 'night') for (let i = 0; i < 5; i++) { clap(1.2 + i * 0.22, 0.45); tone(300 + i * 90, 0.3, 'sine', 0.05, 1400, 1.2 + i * 0.22); }
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.16, null, 0.25 + i * 0.12));
+      tone(1047, 0.6, 'triangle', 0.16, null, 0.75);
+      tone(1319, 0.6, 'triangle', 0.12, null, 0.75);
+    }
+    // the scoring team's chant (red and blue fans sing different tunes)
+    const tune = team === 1 ? [330, 392, 494, 392, 494] : [392, 392, 523, 392, 523];
+    const at = a === 'futsal' ? 1.5 : 1.7;
+    tune.forEach((f, i) => crowdVoice(f, at + i * 0.3, i === tune.length - 1 ? 0.55 : 0.26));
+    [0, 0.3, 0.6, 0.75, 0.9].forEach(t => clap(at + 1.7 + t, 0.28));
+  },
+  // short jingle for each goal celebration
+  celebrate: i => {
+    const tunes = [[659, 784, 659, 880], [523, 784, 1047, 1319], [440, 660, 880, 1320], [392, 392, 523], [784, 988, 784, 1175], [330, 440, 554, 659]];
+    (tunes[i] || tunes[0]).forEach((f, k) => tone(f, 0.16, 'triangle', 0.13, null, k * 0.11));
   },
   turn: () => tone(880, 0.07, 'sine', 0.08),
   tick: () => tone(1200, 0.04, 'square', 0.05),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.2, null, i * 0.15)),
 };
-// Online host: every sound it plays is also sent to the other phones
+// Online host: every sound it plays is also sent to the other phones.
+// While the computer player tries out shots in its head (simulating), everything is silent.
+let simulating = false;
 for (const k of Object.keys(sfx)) {
   const play = sfx[k];
-  sfx[k] = (...a) => { netEv(['s', k, a.map(v => typeof v === 'number' ? Math.round(v * 100) / 100 : v)]); play(...a); };
+  sfx[k] = (...a) => { if (simulating) return; netEv(['s', k, a.map(v => typeof v === 'number' ? Math.round(v * 100) / 100 : v)]); play(...a); };
 }
 
 // ---------- Game state ----------
@@ -523,11 +686,13 @@ const DEFAULT_NAMES = {
 const cloneNames = n => JSON.parse(JSON.stringify(n));
 let names = cloneNames(DEFAULT_NAMES);
 try { const s = JSON.parse(localStorage.getItem('ff_names')); if (s && s.teams && s.players) names = s; } catch (_) {}
-const teamName = t => (names.teams[t] || TEAM[t].name).toUpperCase();
+const teamName = t => (cpu && t === 1 ? 'CPU' : names.teams[t] || TEAM[t].name).toUpperCase();
 let pieces = [], ball = null, bodies = [];
 let score = [0, 0];
 let turn = 0;               // 0 = red (bottom), 1 = blue (top)
 let state = 'menu';         // menu | aim | moving | goal | over
+let cpu = null;             // { level, plan, exec, wait } while playing against the computer
+let tour = null;            // the tournament in progress (one phone), see "Tournament" below
 let paused = false;
 let aim = null;             // {piece, x, y, id}
 let turnTimer = 0, lastTickSec = 0;
@@ -553,6 +718,8 @@ const net = {
   })(),
 };
 const myTeam = () => net.mySeat >> 1;
+// the side this phone looks from: a spectator (seat -1) watches from RED's end
+const viewTeam = () => Math.max(0, myTeam());
 const SEAT_ROLE = ['PLAYER 1', 'PLAYER 2'];
 let activeSeat = -1;          // seat whose turn it is (online)
 let teamLast = [-1, -1];      // seat that played last for each team (players alternate)
@@ -570,7 +737,7 @@ function nextSeat(t) {
 }
 // Can this phone flick this disc right now? Online: any disc of my team, on my turn.
 function canControl(pc) {
-  if (!net.inMatch) return pc.team === turn;
+  if (!net.inMatch) return pc.team === turn && !(cpu && turn === 1);   // can't flick the computer's discs
   return pc.team === turn && activeSeat === net.mySeat && !pendingShot;
 }
 // The teammate who could take this turn instead (online, connected), or null
@@ -644,6 +811,8 @@ let scorer = null;           // {name, own, team} for the goal banner
 let confetti = [];
 
 function playerName(p) {
+  // tournament (one phone or online): each player is a whole team
+  if ((tour && tour.current != null) || (net.inMatch && isTourRoom())) return teamName(p.team);
   const n = (names.players[p.team][p.idx] || '').trim().toUpperCase();
   return n || (p.idx === 0 ? teamName(p.team) + ' KEEPER' : teamName(p.team) + ' #' + p.idx);
 }
@@ -735,6 +904,7 @@ function setupPenalty() {
   bodies = [shooter, keeper, ball];
   turn = s;
   state = 'aim';
+  if (cpu) { cpu.wait = 0; cpu.plan = null; cpu.exec = null; cpuAim = null; }
   turnTimer = PEN_TIME;
   lastTickSec = PEN_TIME;
   bannerTimer = 1.4;
@@ -756,7 +926,7 @@ let keeperTouched = false;
 function penaltyResult(scored, why) {
   pens[penShooter].push(scored);
   state = 'result';
-  if (scored) { sfx.goal(); burstConfetti(penShooter, penShooter === 0); if (navigator.vibrate) navigator.vibrate([80, 60, 160]); }
+  if (scored) { sfx.goal(penShooter); burstConfetti(penShooter, penShooter === 0); if (navigator.vibrate) navigator.vibrate([80, 60, 160]); }
   else sfx.wall(6);
   const text = scored ? 'GOAL!' : (why || (keeperTouched ? 'SAVED!' : 'MISSED!'));
   const who = scored ? playerName(pieces[0]) + ' SCORES!'
@@ -811,7 +981,7 @@ function markOnTarget() {
 }
 // Ball touched by a coin during a shot (called from collideBodies)
 function onBallTouch(p, ballVy) {
-  if (net.role === 'client') return;   // commentary + stats come from the host
+  if (net.role === 'client' || simulating) return;   // commentary + stats come from the host / real shots
   if (mode !== 'match' || state !== 'moving' || shotInfo.saved) return;
   // keeper of the defending team stopping a ball that was heading at their goal
   const towardOwnGoal = p.team === 0 ? ballVy > 1.5 : ballVy < -1.5;
@@ -822,7 +992,7 @@ function onBallTouch(p, ballVy) {
 }
 // Ball hit a post (called from collideSeg)
 function onPostHit(speed) {
-  if (net.role === 'client') return;
+  if (net.role === 'client' || simulating) return;
   if (mode !== 'match' || state !== 'moving' || shotInfo.post || speed < 2) return;
   shotInfo.post = true;
   say(LINES.post(), turn);
@@ -851,6 +1021,7 @@ function updateReplay() {
 function endReplay() { if (state !== 'replay') return; replay = null; afterGoal(); }
 
 function afterGoal() {
+  celeb = null;
   if (score[goalTeam] >= settings.goalsToWin) return endMatch(goalTeam);
   if (timeUp) return finishTime();
   newFormations();
@@ -873,8 +1044,96 @@ function onGoal(g) {
   nextKickoffLine = diff === 0 ? LINES.level() : diff === 1 ? LINES.lead(g) : diff > 1 ? LINES.extend(g) : '';
 }
 
+// ---------- Goal celebrations ----------
+// After a goal the scorer picks a celebration; everyone sees it during the goal + replay.
+// If they don't pick in time (or it's the computer), one is picked for them.
+const CELEBS = [
+  { e: '💃', n: 'DANCE' }, { e: '✈️', n: 'AIRPLANE' }, { e: '🤸', n: 'BACKFLIP' },
+  { e: '💪', n: 'FLEX' }, { e: '😍', n: 'HEARTS' }, { e: '🛷', n: 'KNEE SLIDE' },
+];
+let celeb = null;   // { team, pick (-1 = not yet), by (seat online / 'local' / 'cpu'), t, age }
+function startCelebration(g, own) {
+  if (own) { celeb = null; return; }   // no party for an own goal
+  const by = net.inMatch ? (turn === g ? activeSeat : -1) : (cpu && g === 1 ? 'cpu' : 'local');
+  celeb = { team: g, pick: -1, by, t: 0, age: 0 };
+}
+function setCelebration(i) {
+  if (!celeb || celeb.pick >= 0 || !CELEBS[i]) return;
+  celeb.pick = i; celeb.age = 0;
+  sfx.celebrate(i);
+}
+function updateCelebration(dt) {
+  if (!celeb) return;
+  celeb.t += dt;
+  if (celeb.pick >= 0) celeb.age += dt;
+  else if (celeb.t > (celeb.by === 'cpu' ? 0.7 : celeb.by === -1 ? 0.3 : 4.5)) setCelebration(Math.floor(Math.random() * CELEBS.length));
+}
+// Can this phone choose the celebration right now?
+function canPickCeleb() {
+  if (!celeb || celeb.pick >= 0 || (state !== 'goal' && state !== 'replay')) return false;
+  return net.inMatch ? net.mySeat >= 0 && celeb.by === net.mySeat : celeb.by === 'local';
+}
+// The celebration, big in the middle of the pitch, facing the player(s)
+function drawCelebration() {
+  if (!celeb || celeb.pick < 0 || celeb.age > 4.2 || (state !== 'goal' && state !== 'replay')) return;
+  const c = CELEBS[celeb.pick], k = celeb.age;
+  const team = net.inMatch ? viewTeam() : cpu ? 0 : celeb.team;
+  const a = Math.min(1, k * 4, (4.2 - k) * 3);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(CX, team === 0 ? CY - 95 : CY + 95);
+  if (team === 1) ctx.rotate(Math.PI);
+  // name of the move under the emoji
+  ctx.font = '900 13px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  const who = (scorer && scorer.name ? scorer.name + ' · ' : '') + c.n + '!';
+  ctx.strokeText(who, 0, 52); ctx.fillStyle = '#ffe14d'; ctx.fillText(who, 0, 52);
+  // the move itself
+  let x = 0, y = 0, rot = 0, sc = 1;
+  switch (celeb.pick) {
+    case 0: x = Math.sin(k * 10) * 22; rot = Math.sin(k * 10) * 0.35; y = -Math.abs(Math.sin(k * 10)) * 8; break;       // dance
+    case 1: x = ((k * 90) % 260) - 130; rot = 0.25 + Math.sin(k * 3) * 0.15; y = Math.sin(k * 4) * 6; break;          // airplane
+    case 2: rot = k * 7; y = -Math.abs(Math.sin(k * 3.5)) * 30; break;                                                 // backflip
+    case 3: sc = 1 + 0.28 * Math.abs(Math.sin(k * 6)); break;                                                           // flex
+    case 4: y = -((k * 18) % 40); sc = 1 + 0.08 * Math.sin(k * 8); break;                                              // hearts
+    case 5: x = -130 * Math.max(0, 1 - k * 0.9) ** 2; rot = 0.15; break;                                               // knee slide
+  }
+  if (celeb.pick === 4) {          // little hearts floating up around it
+    ctx.font = '16px sans-serif';
+    for (let i = 0; i < 6; i++) { const t = (k * 0.8 + i / 6) % 1; ctx.globalAlpha = a * (1 - t); ctx.fillText('❤️', Math.sin(i * 2.1) * 45, 10 - t * 70); }
+    ctx.globalAlpha = a;
+  }
+  if (celeb.pick === 5) {          // grass flying up behind the slide
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    for (let i = 0; i < 8; i++) { const t = (k * 3 + i / 8) % 1; ctx.beginPath(); ctx.arc(x - 30 - t * 40, 18 - t * 16 + i % 3 * 3, 2.5 * (1 - t), 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc);
+  ctx.font = '58px sans-serif';
+  ctx.fillText(c.e, 0, 0);
+  ctx.restore();
+}
+// Picker buttons for the scorer (DOM, so they are easy to tap)
+const celebPanel = document.getElementById('celebPanel');
+celebPanel.innerHTML = '<div class="celeb-h">🎉 PICK YOUR CELEBRATION</div>' +
+  CELEBS.map((c, i) => `<button data-i="${i}"><span>${c.e}</span>${c.n}</button>`).join('');
+celebPanel.addEventListener('pointerdown', e => e.stopPropagation());
+celebPanel.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  e.stopPropagation(); audio();
+  const i = +b.dataset.i;
+  if (net.role === 'client' && net.inMatch) { netSend({ t: 'celebrate', i }); celeb.pick = i; celeb.age = 0; }
+  else setCelebration(i);
+});
+function updateCelebPanel() {
+  const show = canPickCeleb();
+  celebPanel.classList.toggle('show', show);
+  // on one phone the blue player sits at the top: turn the buttons to face them
+  celebPanel.classList.toggle('flip', show && !net.inMatch && celeb.team === 1);
+}
+
 function startMatch() {
   resetStats();
+  celeb = null;
   comment = null; replay = null; replayBuf = [];
   chantTimer = 0; saidClock = {};
   score = [0, 0];
@@ -911,6 +1170,7 @@ function startTurn(t) {
   turnTimer = settings.turnTime;
   lastTickSec = Math.ceil(turnTimer);
   bannerTimer = 1.4;
+  if (cpu) { cpu.wait = 0; cpu.plan = null; cpu.exec = null; cpuAim = null; }
   sfx.turn();
 }
 
@@ -1063,6 +1323,7 @@ function update(dt) {
   for (const p of pieces) if (p.popT > 0) p.popT -= dt;
   if (msg) { msg.t -= dt; if (msg.t <= 0) { const f = msg.after; msg = null; if (f) f(); } }
   if (comment) { comment.t -= dt; if (comment.t <= 0) comment = null; }
+  updateCelebration(dt);
   if (state === 'over' || state === 'intro') return;
   if (mode === 'shootout') return updateShootout(dt);
   if (state === 'replay') return updateReplay();
@@ -1087,7 +1348,8 @@ function update(dt) {
     }
   }
 
-  if (state === 'aim' && settings.turnTime > 0) {
+  if (isCpuTurn()) cpuTick(dt);           // the computer has no turn timer
+  else if (state === 'aim' && settings.turnTime > 0) {
     turnTimer -= dt;
     const sec = Math.ceil(turnTimer);
     if (sec !== lastTickSec && sec <= 5 && sec > 0) sfx.tick();
@@ -1111,7 +1373,8 @@ function update(dt) {
         burstConfetti(g, g === 0);
         state = 'goal';
         goalTimer = 2.0;
-        sfx.goal();
+        sfx.goal(g);
+        startCelebration(g, scorer.own);
         if (navigator.vibrate) navigator.vibrate([80, 60, 160]);
       } else if (!moving || moveTime > 15) {
         for (const b of bodies) { b.vx = 0; b.vy = 0; }
@@ -1128,6 +1391,122 @@ function update(dt) {
   }
 }
 
+// ---------- Computer player (you are RED at the bottom, the computer is BLUE) ----------
+// It tries out lots of flicks with the real physics (silently, on copies of the discs),
+// scores where the ball ends up, then plays the best one with a little human-like error.
+const CPU_LEVELS = {
+  easy:   { offsets: [0], targets: false, powers: [0.7, 1], nearest: 2, noise: 0.15, powNoise: 0.2, top: 4 },
+  medium: { offsets: [-0.12, 0, 0.12], targets: true, powers: [0.6, 1], nearest: 5, noise: 0.05, powNoise: 0.08, top: 2 },
+  hard:   { offsets: [-0.2, -0.1, 0, 0.1, 0.2], targets: true, powers: [0.45, 0.7, 1], nearest: 5, noise: 0.015, powNoise: 0.03, top: 1 },
+};
+let cpuAim = null;    // the computer's aim line, drawn like a player's pull
+const isCpuTurn = () => cpu && turn === 1 && state === 'aim';
+
+// Play a flick on copies of the discs; return where everything ends up (nothing real moves)
+function simShot(pi, vx, vy) {
+  const saved = { bodies, ball, pieces, lastTouch, keeperTouched, keeper };
+  const clones = bodies.map(b => ({ x: b.x, y: b.y, vx: 0, vy: 0, r: b.r, m: b.m, team: b.team, idx: b.idx, fixed: b.fixed, rot: 0 }));
+  bodies = clones; pieces = clones.filter(b => b.team >= 0); ball = clones.find(b => b.team < 0); keeper = null;
+  clones[pi].vx = vx; clones[pi].vy = vy;
+  simulating = true;
+  let goal = -1;
+  try {
+    for (let f = 0; f < 420; f++) {
+      const moving = physicsStep();
+      const g = checkGoal();
+      if (g >= 0) { goal = g; break; }
+      if (!moving) break;
+    }
+    return { goal, ball: { x: ball.x, y: ball.y }, clones };
+  } finally {
+    simulating = false;
+    ({ bodies, ball, pieces, lastTouch, keeperTouched, keeper } = saved);
+  }
+}
+// How good is this result for the computer (blue attacks DOWN, defends the TOP goal)?
+function cpuScore(res, startBall) {
+  if (res.goal === 1) return 100000;          // computer scores
+  if (res.goal === 0) return -100000;         // own goal
+  const b = res.ball;
+  let s = b.y;                                // further down the pitch = better
+  if (Math.hypot(b.x - startBall.x, b.y - startBall.y) < 1) s -= 80;   // missed the ball
+  for (const p of res.clones) {               // red discs that could hit it toward my goal
+    if (p.team !== 0 || p.y < b.y - 5) continue;
+    const d = Math.hypot(p.x - b.x, p.y - b.y);
+    if (d < 160) s -= (160 - d) * (b.y < CY ? 1.6 : 0.6);
+  }
+  if (b.y < T + 120 && Math.abs(b.x - CX) < GW) s -= 200;   // ball left right in front of my goal
+  return s;
+}
+// All the flicks worth trying this turn
+function cpuCandidates(lv) {
+  const out = [];
+  const mine = pieces.map((p, i) => ({ p, i })).filter(o => o.p.team === 1)
+    .sort((a, b) => Math.hypot(a.p.x - ball.x, a.p.y - ball.y) - Math.hypot(b.p.x - ball.x, b.p.y - ball.y))
+    .slice(0, lv.nearest);
+  for (const { p, i } of mine) {
+    const angles = lv.offsets.map(o => Math.atan2(ball.y - p.y, ball.x - p.x) + o);
+    if (lv.targets) {
+      // hit the ball so it heads at the left post, middle or right post of the red goal
+      for (const tx of [GX1 + 22, CX, GX2 - 22]) {
+        const dx = tx - ball.x, dy = B + 20 - ball.y, d = Math.hypot(dx, dy);
+        const cx = ball.x - dx / d * (PIECE_R + BALL_R - 1), cy = ball.y - dy / d * (PIECE_R + BALL_R - 1);
+        angles.push(Math.atan2(cy - p.y, cx - p.x));
+      }
+    }
+    for (const a of angles) for (const pw of lv.powers) out.push({ i, a, pw });
+  }
+  return out;
+}
+const shotVel = (a, pw) => { const sp = Math.pow(pw, POWER_CURVE) * MAX_SPEED; return [Math.cos(a) * sp, Math.sin(a) * sp]; };
+
+function cpuTick(dt) {
+  const lv = CPU_LEVELS[cpu.level] || CPU_LEVELS.medium;
+  // 1) aiming animation, then shoot
+  if (cpu.exec) {
+    const e = cpu.exec;
+    e.t += dt;
+    const k = Math.min(1, e.t / 0.7), pull = e.pw * MAX_DRAG * k;
+    cpuAim = { piece: e.pc, x: e.pc.x - Math.cos(e.a) * pull, y: e.pc.y - Math.sin(e.a) * pull };
+    if (e.t >= 0.85) {
+      cpuAim = null; cpu.exec = null;
+      const [vx, vy] = shotVel(e.a, e.pw);
+      applyShot(e.pc, vx, vy, e.pw);
+    }
+    return;
+  }
+  cpu.wait += dt;
+  // 2) penalties: aim for the corner away from the keeper
+  if (mode === 'shootout') {
+    if (cpu.wait < 0.9) return;
+    const pc = pieces[0];
+    const side = keeper && keeper.x < CX ? 1 : -1;
+    const tx = CX + side * (GW / 2 - 16), ty = B + 30;
+    const dx = tx - ball.x, dy = ty - ball.y, d = Math.hypot(dx, dy);
+    const cx = ball.x - dx / d * (PIECE_R + BALL_R - 1), cy = ball.y - dy / d * (PIECE_R + BALL_R - 1);
+    const a = Math.atan2(cy - pc.y, cx - pc.x) + (Math.random() * 2 - 1) * lv.noise * 1.5;
+    cpu.exec = { pc, a, pw: Math.min(1, 0.9 + Math.random() * 0.1), t: 0 };
+    return;
+  }
+  // 3) match: think (a few test flicks per frame so the game never stutters)
+  if (!cpu.plan) cpu.plan = { cands: cpuCandidates(lv), done: [], startBall: { x: ball.x, y: ball.y } };
+  const pl = cpu.plan, t0 = performance.now();
+  while (pl.done.length < pl.cands.length && performance.now() - t0 < 6) {
+    const c = pl.cands[pl.done.length];
+    const [vx, vy] = shotVel(c.a, c.pw);
+    pl.done.push({ ...c, s: cpuScore(simShot(c.i, vx, vy), pl.startBall) });
+  }
+  if (pl.done.length < pl.cands.length || cpu.wait < 0.8) return;   // still thinking (and look like it)
+  pl.done.sort((x, y) => y.s - x.s);
+  const pickFrom = pl.done.slice(0, Math.max(1, lv.top));
+  const c = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+  cpu.plan = null;
+  // human-like error: a slightly off angle and power
+  const a = c.a + (Math.random() * 2 - 1) * lv.noise;
+  const pw = Math.max(0.25, Math.min(1, c.pw * (1 + (Math.random() * 2 - 1) * lv.powNoise)));
+  cpu.exec = { pc: pieces[c.i], a, pw, t: 0 };
+}
+
 function finishTime() {
   state = 'intro';
   aim = null;
@@ -1138,7 +1517,8 @@ function finishTime() {
 
 function updateShootout(dt) {
   if (state === 'aim' || state === 'moving' || state === 'result') moveKeeper(dt);
-  if (state === 'aim') {
+  if (isCpuTurn()) cpuTick(dt);
+  else if (state === 'aim') {
     turnTimer -= dt;
     const sec = Math.ceil(turnTimer);
     if (sec !== lastTickSec && sec <= 5 && sec > 0) sfx.tick();
@@ -1199,6 +1579,12 @@ function endMatch(winner) {
   if (net.role === 'host' && net.inMatch) {
     netSendSnap();
     netSend({ t: 'over', wt: wt.textContent, wc: wt.style.color, fs: $('finalScore').innerHTML, sb: $('statsBox').innerHTML });
+  }
+  if (tour && tour.current != null && !net.inMatch && !cpu) tourRecordResult(winner);
+  // online tournament: the host records the result and shares the updated bracket/table
+  if (net.role === 'host' && net.inMatch && isTourRoom() && hostTour && hostTour.current != null) {
+    recordTourResult(hostTour, hostTour.current, winner);
+    sendTour();
   }
   setOverButtons();
   show('over');
@@ -1774,6 +2160,7 @@ function drawBall() {
 
 function drawAim() {
   if (aim) return drawAimFor(aim);
+  if (cpuAim && state === 'aim') return drawAimFor(cpuAim);
   // other players' aim lines, so everyone can watch the shot being lined up
   if (!net.inMatch || state !== 'aim') return;
   const now = performance.now();
@@ -1873,6 +2260,13 @@ function drawHUD() {
     ctx.font = '800 9px "Trebuchet MS", sans-serif';
     ctx.fillText('FIRST TO ' + settings.goalsToWin, bx + bw / 2, by + 10);
   }
+  // online tournament: players who are only watching this match
+  if (net.inMatch && net.mySeat < 0) {
+    ctx.fillStyle = 'rgba(20,30,45,0.8)';
+    roundRect(CX - 52, H - 16, 104, 14, 7); ctx.fill();
+    ctx.fillStyle = '#ffe14d'; ctx.font = '900 9px "Trebuchet MS", sans-serif';
+    ctx.fillText('👀 WATCHING LIVE', CX, H - 8.5);
+  }
   // online: whose turn it is, by player name
   if (net.inMatch && (state === 'aim' || state === 'moving') && activeSeat >= 0) {
     ctx.font = '900 9px "Trebuchet MS", sans-serif';
@@ -1893,9 +2287,11 @@ function drawHUD() {
 
 // Text shown facing the player whose turn it is (blue sits at the top, so flip it)
 // Online every phone has its own screen, so text always faces this phone's player
-const viewTeams = () => net.inMatch ? [myTeam()] : [0, 1];
+// (against the computer, only the human player at the bottom needs to read it)
+const viewTeams = () => net.inMatch ? [viewTeam()] : cpu ? [0] : [0, 1];
 function facingText(text, team, size, color, alpha, yOffset) {
-  if (net.inMatch) team = myTeam();
+  if (net.inMatch) team = viewTeam();
+  else if (cpu) team = 0;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(CX, team === 0 ? CY + yOffset : CY - yOffset);
@@ -1912,7 +2308,7 @@ function facingText(text, team, size, color, alpha, yOffset) {
 // Commentator line: a dark pill near the halfway line, facing the team it is about
 function drawComment() {
   const a = Math.min(1, comment.t / 0.35, (comment.dur - comment.t) / 0.2);
-  const team = net.inMatch ? myTeam() : comment.team === 1 ? 1 : 0;
+  const team = net.inMatch ? viewTeam() : cpu ? 0 : comment.team === 1 ? 1 : 0;
   ctx.save();
   ctx.globalAlpha = a;
   ctx.translate(CX, team === 0 ? CY + 58 : CY - 58);
@@ -1996,15 +2392,17 @@ function drawOverlays() {
   const myTurn = !net.inMatch || activeSeat === net.mySeat;
   if (state === 'aim' && bannerTimer > 0 && formationTimer <= 0) {
     const a = Math.min(1, bannerTimer / 0.4);
-    if (myTurn) facingText(passUsed ? 'PASSED TO YOU!' : 'YOUR TURN', turn, passUsed ? 28 : 34, TEAM[turn].main, a * 0.95, 95);
+    if (cpu && turn === 1) facingText("CPU'S TURN", 0, 24, TEAM[1].main, a * 0.95, -95);
+    else if (myTurn) facingText(passUsed ? 'PASSED TO YOU!' : 'YOUR TURN', turn, passUsed ? 28 : 34, TEAM[turn].main, a * 0.95, 95);
     else facingText(seatName(activeSeat) + "'S TURN", turn, 22, TEAM[turn].main, a * 0.95, 95);
   }
-  if (state === 'aim' && myTurn && (settings.turnTime > 0 || mode === 'shootout') && turnTimer < 5 && !aim) {
+  if (state === 'aim' && myTurn && !(cpu && turn === 1) && (settings.turnTime > 0 || mode === 'shootout') && turnTimer < 5 && !aim) {
     facingText(Math.ceil(turnTimer) + '', turn, 40, '#ffe14d', 0.9, 95);
   }
   if (net.inMatch) drawPings();
   if (mode === 'shootout') drawPenTally();
   if (state === 'replay') drawReplayOverlay();
+  drawCelebration();
   if (comment && state !== 'goal' && state !== 'replay') drawComment();
   if (msg) {
     const t = msg.dur - msg.t;
@@ -2063,6 +2461,7 @@ function render() {
   const showSkip = state === 'replay' && !paused ? 'block' : 'none';
   if (skipBtn.style.display !== showSkip) skipBtn.style.display = showSkip;
   updatePassBtn();
+  updateCelebPanel();
 }
 
 // Online: on my turn I may hand it to my teammate instead of flicking (once per turn)
@@ -2095,6 +2494,7 @@ function frame(now) {
     while (acc >= STEP) { update(STEP); acc -= STEP; }
   } else {
     time += dt;
+    if (confetti.length) updateConfetti(dt);   // e.g. the tournament champion's confetti
   }
   // smooth zoom out while aiming, back in when the shot is taken
   // zoom out in step with the pull: no pull = normal size, full power = smallest pitch
@@ -2152,7 +2552,7 @@ function netConnect(onOpen) {
       return;
     }
     lobbyStatus('Connection lost, reconnecting…');
-    if (net.inMatch) say('Connection lost, reconnecting…', myTeam(), 3);
+    if (net.inMatch) say('Connection lost, reconnecting…', viewTeam(), 3);
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => netConnect(() => netSend({ t: 'join', code: net.code, cid: net.cid, name: myNameVal() })), 2000);
   };
@@ -2169,7 +2569,7 @@ function onNetMessage(m) {
       lobbyStatus(''); onlineStatus('');
       if (!net.inMatch) { hideAll(); show('lobby'); }
       net.rejoin = m.started && !net.inMatch;   // came back into a running match
-      if (net.inMatch) say('Reconnected!', myTeam(), 2);
+      if (net.inMatch) say('Reconnected!', viewTeam(), 2);
       break;
     case 'roster': {
       net.roster = m;
@@ -2188,6 +2588,7 @@ function onNetMessage(m) {
     }
     case 'start': beginOnlineMatch(); break;
     case 'lobby':
+      if (realNames) { names = realNames; realNames = null; }   // after a tournament match
       net.inMatch = false; state = 'menu'; ball = null; pieces = []; bodies = [];
       pauseBtn.style.display = 'none'; chatBtn.style.display = 'none';
       hideAll(); show('lobby');
@@ -2206,8 +2607,9 @@ function onNetMessage(m) {
       state = 'over'; setOverButtons(); hideAll(); show('over');
       break;
     case 'shot': if (net.role === 'host') remoteShot(m); break;
-    case 'skip': if (net.role === 'host') endReplay(); break;
+    case 'skip': if (net.role === 'host' && m.seat >= 0) endReplay(); break;   // players only, not spectators
     case 'passTurn': if (net.role === 'host') passTurn(m.seat); break;
+    case 'celebrate': if (net.role === 'host' && celeb && m.seat >= 0 && m.seat === celeb.by) setCelebration(m.i | 0); break;
     case 'aim':
       if (m.i < 0) delete remoteAims[m.seat];
       else remoteAims[m.seat] = { i: m.i | 0, x: +m.x, y: +m.y, ts: performance.now() };
@@ -2232,7 +2634,8 @@ const r1 = v => Math.round(v * 10) / 10;
 function netSendSnap() {
   const pos = state === 'aim' || state === 'intro' || state === 'over' ? v => v : r1;
   const s = {
-    st: state, md: mode, tn: turn, as: activeSeat, pu: passUsed, sn: shotNo, sc: score, ck: r1(clock), tu: timeUp,
+    st: state, md: mode, tn: turn, as: activeSeat, pu: passUsed, sn: shotNo,
+    ce: celeb && { team: celeb.team, pick: celeb.pick, by: celeb.by, age: r1(celeb.age) }, sc: score, ck: r1(clock), tu: timeUp,
     tt: r1(turnTimer), bt: r1(bannerTimer), ft: r1(formationTimer), fm: formation, gt: r1(goalTimer), gm: goalTeam,
     sr: scorer, gl: goalLine, pn: pens,
     cm: comment && { text: comment.text, team: comment.team, t: r1(comment.t), dur: comment.dur },
@@ -2277,7 +2680,12 @@ function checkEmptyTeams() {
 // smooth and has no network delay. When the host says the shot is over, every phone
 // lines up with the host's positions (the host always has the final say).
 const simDiffs = [];
-if (/[?&]debug/.test(location.search)) window.ffDebug = () => ({ simDiffs, localSim, state, sn: localSim && localSim.n });
+if (/[?&]debug/.test(location.search)) {
+  window.ffDebug = () => ({ simDiffs, localSim, state, sn: localSim && localSim.n, turn, score, celeb, cpu: cpu && { level: cpu.level, thinking: !!cpu.plan, cands: cpu.plan && cpu.plan.cands.length } });
+  // test helper (only on a local test server, so it can't be used to cheat online):
+  // roll the ball into a goal (g = 0: red scores at the top, 1: blue scores at the bottom)
+  if (location.hostname === 'localhost') window.ffGoal = g => { if (!ball) return; lastTouch = pieces.find(p => p.team === g && p.idx === 1) || null; ball.x = CX; ball.y = g === 0 ? T - 25 : B + 25; ball.vx = 0; ball.vy = g === 0 ? -1 : 1; state = 'moving'; moveTime = 0; };
+}
 let localSim = null;   // { n: host shot number (null until the host confirms), predicted, at, acc }
 function startLocalSim(n, predicted, setup, startB) {
   bodies.forEach((b, i) => {
@@ -2298,7 +2706,10 @@ function onShotStart(m) {
 function applySnap(m) {
   const s = m.s;
   if (s.nm) names = s.nm;
-  state = s.st; mode = s.md; turn = s.tn; activeSeat = s.as; passUsed = s.pu; score = s.sc; clock = s.ck; timeUp = s.tu;
+  state = s.st; mode = s.md; turn = s.tn; activeSeat = s.as; passUsed = s.pu;
+  // celebration: keep my own pick shown while the host hears about it
+  if (!s.ce) celeb = null;
+  else if (!(celeb && celeb.pick >= 0 && s.ce.pick < 0)) celeb = { ...s.ce, t: 0, age: celeb && celeb.pick === s.ce.pick ? celeb.age : s.ce.age }; score = s.sc; clock = s.ck; timeUp = s.tu;
   turnTimer = s.tt; bannerTimer = s.bt; formationTimer = s.ft; formation = s.fm; goalTimer = s.gt; goalTeam = s.gm;
   scorer = s.sr; goalLine = s.gl; pens = s.pn; comment = s.cm; msg = s.mg;
   [settings.goalsToWin, settings.turnTime, settings.matchMins] = s.cf;
@@ -2356,6 +2767,7 @@ function clientTick(dt) {
   if (msg) msg.t = Math.max(0.01, msg.t - dt);
   if (bannerTimer > 0) bannerTimer -= dt;
   if (formationTimer > 0) formationTimer -= dt;
+  if (celeb && celeb.pick >= 0) celeb.age += dt;
   if (pendingShot && performance.now() - pendingShotAt > 2000) pendingShot = false;   // host said no
   updatePings(dt);
 }
@@ -2370,7 +2782,7 @@ function sendAimPreview(now) {
 }
 let pings = [];
 function sendPing(x, y) {
-  if (x < L || x > R || y < T || y > B) return;
+  if (net.mySeat < 0 || x < L || x > R || y < T || y > B) return;   // spectators have no teammate
   netSend({ t: 'ping', x: r1(x), y: r1(y) });
   pings.push({ x, y, t: 2.5, name: 'YOU' });
 }
@@ -2432,6 +2844,19 @@ function renderLobby() {
   // the host picks the stadium for everyone
   renderArenaPicker($('lobbyArena'), currentArena().id, r.host === net.cid && !r.started,
     id => netSend({ t: 'arena', arena: id }));
+  // online tournament room: player list + bracket instead of seats and coin themes
+  const tourRoom = r.kind === 'tour';
+  $('otBox').style.display = tourRoom ? 'block' : 'none';
+  $('lobbySeats').style.display = tourRoom ? 'none' : '';
+  $('lobbyCoins').style.display = tourRoom ? 'none' : '';
+  $('seatHint').style.display = tourRoom ? 'none' : '';
+  if (tourRoom) {
+    $('startBtn').style.display = 'none';
+    $('lobbyInfo').innerHTML = `Every match: first to ${settings.goalsToWin} · ` +
+      `${settings.matchMins ? settings.matchMins + ' min' : 'no clock'} · ${settings.turnTime ? settings.turnTime + 's turns' : 'no turn timer'}<br>` +
+      `2 players per match (RED vs BLUE), everyone else watches live.`;
+    return renderTourLobby();
+  }
   // each team picks its own coin style + names on/off; you can only change your own team's
   for (let t = 0; t < 2; t++) {
     renderThemePicker($('lobbyTheme' + t), t, teamTheme(t), net.mySeat >= 0 && myTeam() === t && !r.started,
@@ -2450,12 +2875,102 @@ function renderLobby() {
 }
 document.querySelectorAll('.seat').forEach(btn => btn.addEventListener('click', () => netSend({ t: 'seat', seat: +btn.dataset.seat })));
 
+// ---------- Online tournament ----------
+// The host's phone keeps the tournament and runs every match (even ones it only watches);
+// the server keeps a copy so every phone can show the bracket / table.
+let hostTour = null;            // host: the tournament in progress
+let otFmt = 'ko';               // host: chosen format before starting
+let otCelebrated = '';          // champion confetti shown once per phone
+const isTourRoom = () => !!(net.roster && net.roster.kind === 'tour');
+const sendTour = () => netSend({ t: 'tour', tour: hostTour });
+const otHere = cid => net.roster.players.some(p => p.cid === cid && p.online);
+function renderTourLobby() {
+  const r = net.roster, t = r.tour, isHost = r.host === net.cid;
+  if (isHost && !hostTour && t) hostTour = t;            // I became the host: carry on with it
+  $('otPlayersLabel').textContent = `PLAYERS (${r.players.length}/8)`;
+  $('otPlayers').innerHTML = r.players.map(p =>
+    `<span class="${p.cid === net.cid ? 'me' : ''} ${p.online ? '' : 'off'}">${esc(p.name)}${p.cid === r.host ? ' ★' : ''}</span>`).join('');
+  $('otSetup').style.display = t ? 'none' : 'block';
+  $('otView').style.display = t ? 'block' : 'none';
+  if (!t) {
+    const n = r.players.filter(p => p.online).length;
+    $('otFmt').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === otFmt); b.disabled = !isHost; });
+    const games = otFmt === 'ko' ? Math.max(0, n - 1) : n * (n - 1) / 2;
+    $('otFmtInfo').textContent = n < 2 ? 'Waiting for at least 2 players to join…'
+      : `${n} players · ${games} matches · ${otFmt === 'ko' ? "lose once and you're out" : 'everyone plays everyone, win = 3 points'}.`;
+    $('otStart').style.display = isHost ? 'block' : 'none';
+    $('otStart').disabled = n < 2; $('otStart').style.opacity = n < 2 ? 0.5 : 1;
+    $('lobbyWait').textContent = isHost ? '' : 'Waiting for the host (★) to start the tournament…';
+    return;
+  }
+  $('lobbyWait').textContent = '';
+  $('otTitle').textContent = t.format === 'ko' ? '🏆 KNOCKOUT' : '🏆 LEAGUE';
+  $('otBody').innerHTML = tourBodyHTML(t);
+  const next = tourNextOf(t), nm = next >= 0 ? t.matches[next] : null;
+  const me = t.cids ? t.cids.indexOf(net.cid) : -1;
+  const mine = !!nm && (nm.a === me || nm.b === me);
+  $('otNext').className = 'ot-next' + (mine ? ' mine' : '');
+  $('otNext').textContent = !nm ? '' : mine
+    ? `⚽ YOUR MATCH IS NEXT! vs ${t.players[nm.a === me ? nm.b : nm.a]}`
+    : `NEXT: ${t.players[nm.a]} vs ${t.players[nm.b]}${isHost ? '' : ' · waiting for the host'}`;
+  $('otPlay').style.display = isHost && nm ? 'block' : 'none';
+  if (nm) $('otPlay').textContent = `▶ START: ${t.players[nm.a]} vs ${t.players[nm.b]}`;
+  $('otEnd').style.display = isHost ? 'block' : 'none';
+  $('otEnd').textContent = t.champion != null ? 'NEW TOURNAMENT' : 'END TOURNAMENT';
+  const key = r.code + '|' + t.champion;
+  if (t.champion != null && otCelebrated !== key) { otCelebrated = key; sfx.win(); burstConfetti(0, false); burstConfetti(1, true); }
+}
+// (buttons are wired up from the UI section below, once $ exists)
+function bindOnlineTourUI() {
+$('otFmt').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !net.roster || net.roster.host !== net.cid) return;
+  otFmt = b.dataset.v; renderTourLobby();
+});
+$('otStart').onclick = () => {
+  audio();
+  const ps = net.roster.players.filter(p => p.online);
+  if (ps.length < 2) return;
+  hostTour = newTournament(otFmt, ps.map(p => p.name.toUpperCase()));
+  hostTour.cids = ps.map(p => p.cid);          // who is who (by phone)
+  sendTour();
+};
+$('otPlay').onclick = () => {
+  audio();
+  const idx = tourNextOf(hostTour); if (idx < 0) return;
+  const m = hostTour.matches[idx], ca = hostTour.cids[m.a], cb = hostTour.cids[m.b];
+  if (!otHere(ca) || !otHere(cb)) {
+    // a player has left: the other one goes through (walkover)
+    m.w = otHere(ca) ? m.a : m.b; m.wo = true;
+    lobbyStatus(`${hostTour.players[otHere(ca) ? m.b : m.a]} isn't here: walkover for ${hostTour.players[m.w]}`);
+    finishTourMatch(hostTour); sendTour();
+    return;
+  }
+  lobbyStatus('');
+  hostTour.current = idx; sendTour();
+  netSend({ t: 'tourMatch', a: ca, b: cb });
+};
+$('otEnd').onclick = () => {
+  if (hostTour && hostTour.champion == null && !confirm('End this tournament for everyone?')) return;
+  hostTour = null; sendTour();
+};
+}
+// host, when a tournament match starts: the two players become the RED and BLUE teams
+function otMatchNames() {
+  if (net.role !== 'host' || !isTourRoom() || !hostTour || hostTour.current == null) return;
+  const m = hostTour.matches[hostTour.current];
+  if (!realNames) realNames = names;
+  names = { teams: [hostTour.players[m.a], hostTour.players[m.b]], players: [['', '', '', '', ''], ['', '', '', '', '']] };
+}
+
 function beginOnlineMatch() {
   net.inMatch = true; net.sentNames = false;
   hideAll();
   pauseBtn.style.display = 'flex'; chatBtn.style.display = 'block';
   for (const k in remoteAims) delete remoteAims[k];
   pings = []; pendingShot = false; zoom = 1; emptySince = [0, 0]; localSim = null;
+  cpu = null; cpuAim = null; tourLeaveMatch();
+  otMatchNames();
   if (net.role === 'host') startMatch();
   else { state = 'intro'; ball = null; pieces = []; bodies = []; resetStats(); }
 }
@@ -2464,18 +2979,23 @@ function leaveRoom() {
   clearTimeout(reconnectTimer);
   net.on = false; net.inMatch = false; net.role = null; net.code = ''; net.roster = null; net.mySeat = -1; net.lostAt = 0;
   chatBtn.style.display = 'none'; hideChat();
+  hostTour = null;
+  if (realNames) { names = realNames; realNames = null; }
 }
 function setOverButtons() {
   const online = net.inMatch;
-  $('rematchBtn').style.display = !online || net.role === 'host' ? 'block' : 'none';
-  $('lobbyBtn').style.display = online && net.role === 'host' ? 'block' : 'none';
+  // online tournament: no rematch; the host's CONTINUE takes everyone back to the bracket
+  const otRoom = online && isTourRoom();
+  $('tourNextBtn').style.display = tourJustPlayed || (otRoom && net.role === 'host') ? 'block' : 'none';
+  $('rematchBtn').style.display = !tourJustPlayed && !otRoom && (!online || net.role === 'host') ? 'block' : 'none';
+  $('lobbyBtn').style.display = online && !otRoom && net.role === 'host' ? 'block' : 'none';
   $('menuBtn2').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';
 }
 
 // ---------- UI ----------
 const $ = id => document.getElementById(id);
 function show(id) { $(id).classList.add('show'); }
-function hideAll() { ['menu', 'pause', 'over', 'names', 'online', 'lobby', 'themes', 'arenasScreen'].forEach(id => $(id).classList.remove('show')); }
+function hideAll() { ['menu', 'pause', 'over', 'names', 'online', 'lobby', 'themes', 'arenasScreen', 'cpuScreen', 'tourScreen'].forEach(id => $(id).classList.remove('show')); }
 
 // ----- Stadium picker (menu for 1 phone, lobby for the online host) -----
 function renderArenaPicker(box, selectedId, editable, onChange) {
@@ -2581,8 +3101,214 @@ segControl('clockSeg', 'matchMins');
 // Replay skip: online, only the host's phone runs the replay, so others ask it to skip
 function skipReplay() { if (net.role === 'client' && net.inMatch) netSend({ t: 'skip' }); else endReplay(); }
 skipBtn.onclick = e => { e.stopPropagation(); audio(); skipReplay(); };
-$('playBtn').onclick =() => { audio(); if (net.on) leaveRoom(); startMatch(); };
-$('rematchBtn').onclick = () => { audio(); startMatch(); };
+$('playBtn').onclick =() => { audio(); if (net.on) leaveRoom(); cpu = null; tourLeaveMatch(); startMatch(); };
+$('rematchBtn').onclick = () => { audio(); if (cpu) cpu = { level: cpu.level, wait: 0 }; startMatch(); };
+
+// ----- Vs computer screen -----
+let cpuLevel = 'medium';
+try { const s = localStorage.getItem('ff_cpu'); if (CPU_LEVELS[s]) cpuLevel = s; } catch (_) {}
+const CPU_INFO = {
+  easy: 'Easy: the computer often picks a weak shot and misses its aim.',
+  medium: 'Medium: plans its shots and aims at the corners, but makes mistakes.',
+  hard: 'Hard: tries dozens of shots each turn and rarely misses. Good luck!',
+};
+function renderCpuScreen() {
+  $('cpuSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cpuLevel));
+  $('cpuInfo').textContent = CPU_INFO[cpuLevel];
+}
+$('cpuSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cpuLevel = b.dataset.v;
+  try { localStorage.setItem('ff_cpu', cpuLevel); } catch (_) {}
+  renderCpuScreen();
+});
+$('cpuBtn').onclick = () => { audio(); hideAll(); show('cpuScreen'); renderCpuScreen(); };
+$('cpuBack').onclick = () => { hideAll(); show('menu'); };
+$('cpuPlay').onclick = () => {
+  audio(); if (net.on) leaveRoom(); tourLeaveMatch();
+  cpu = { level: cpuLevel, wait: 0 };
+  startMatch();
+};
+
+// ---------- Tournament (friends take turns on one phone) ----------
+// Knockout: a random draw, byes when the count isn't 4 or 8, winners move on to the final.
+// League: everyone plays everyone once, 3 points for a win (draws go to penalties).
+let realNames = null;          // the normal names, put back after a tournament match
+let tourJustPlayed = false;    // the match that just ended was a tournament match
+const KO_ROUND_NAMES = { 1: 'FINAL', 2: 'SEMI-FINALS', 4: 'QUARTER-FINALS' };
+try { const s = JSON.parse(localStorage.getItem('ff_tour')); if (s && Array.isArray(s.players)) { tour = s; tour.current = null; } } catch (_) {}
+const saveTour = () => { try { localStorage.setItem('ff_tour', JSON.stringify(tour)); } catch (_) {} };
+
+function newTournament(format, players) {
+  const order = players.map((_, i) => i).sort(() => Math.random() - 0.5);   // random draw
+  const t = { format, players, matches: [], current: null, champion: null };
+  if (format === 'league') {
+    // round robin (circle method), so nobody plays twice in a row more than needed
+    const ids = order.slice(); if (ids.length % 2) ids.push(-1);
+    const n = ids.length;
+    for (let r = 0; r < n - 1; r++) {
+      for (let i = 0; i < n / 2; i++) {
+        const a = ids[i], b = ids[n - 1 - i];
+        if (a >= 0 && b >= 0) t.matches.push({ a, b, round: r });
+      }
+      ids.splice(1, 0, ids.pop());
+    }
+  } else {
+    const size = players.length <= 4 ? 4 : 8, half = size / 2, real = players.length - half;
+    for (let k = 0; k < half; k++) {
+      const a = order[k], b = k < real ? order[half + k] : -1;   // -1 = a bye: goes straight through
+      t.matches.push({ a, b, round: 0 });
+    }
+    resolveByes(t);
+  }
+  return t;
+}
+function resolveByes(t) {
+  for (const m of t.matches) if (m.w == null && (m.a === -1 || m.b === -1) && m.a != null && m.b != null) m.w = m.a === -1 ? m.b : m.a;
+  advanceKnockout(t);
+}
+// when a knockout round is finished, pair up its winners for the next round
+function advanceKnockout(t) {
+  if (t.format !== 'ko') return;
+  const last = Math.max(...t.matches.map(m => m.round));
+  const round = t.matches.filter(m => m.round === last);
+  if (round.some(m => m.w == null)) return;
+  if (round.length === 1) { t.champion = round[0].w; return; }
+  for (let k = 0; k < round.length; k += 2) t.matches.push({ a: round[k].w, b: round[k + 1].w, round: last + 1 });
+}
+const tourNextOf = t => t && t.champion == null ? t.matches.findIndex(m => m.w == null && m.a >= 0 && m.b >= 0) : -1;
+const tourNext = () => tourNextOf(tour);
+function leagueTable(t) {
+  const rows = t.players.map((name, i) => ({ i, name, p: 0, w: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
+  for (const m of t.matches) {
+    if (m.w == null) continue;
+    for (const [me, gf, ga] of [[m.a, m.sa, m.sb], [m.b, m.sb, m.sa]]) {
+      const r = rows[me]; r.p++; r.gf += gf; r.ga += ga;
+      if (m.w === me) { r.w++; r.pts += 3; } else r.l++;
+    }
+  }
+  return rows.sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.name.localeCompare(y.name));
+}
+// Start the next tournament match: the two players become the RED and BLUE teams
+function playTourMatch() {
+  const idx = tourNext(); if (idx < 0) return;
+  const m = tour.matches[idx];
+  if (!realNames) realNames = names;
+  // team names = the two players; coins show stars (the player IS the whole team)
+  names = { teams: [tour.players[m.a], tour.players[m.b]], players: [['', '', '', '', ''], ['', '', '', '', '']] };
+  tour.current = idx; saveTour();
+  if (net.on) leaveRoom(); cpu = null;
+  tourJustPlayed = false;
+  startMatch();
+}
+// Record a finished match in tournament t (used on one phone and by the online host)
+function recordTourResult(t, idx, winner) {
+  const m = t.matches[idx];
+  m.sa = score[0]; m.sb = score[1];
+  if (mode === 'shootout') m.pens = [pens[0].filter(Boolean).length, pens[1].filter(Boolean).length];
+  m.w = winner === 0 ? m.a : m.b;
+  t.current = null;
+  finishTourMatch(t);
+}
+function finishTourMatch(t) {
+  if (t.format === 'ko') advanceKnockout(t);
+  else if (t.matches.every(x => x.w != null)) t.champion = leagueTable(t)[0].i;
+}
+function tourRecordResult(winner) {
+  recordTourResult(tour, tour.current, winner);
+  saveTour();
+  tourJustPlayed = true;
+}
+// leaving a tournament match early: put the normal names back (the match doesn't count)
+function tourLeaveMatch() {
+  if (tour) tour.current = null;
+  tourJustPlayed = false;
+  if (realNames) { names = realNames; realNames = null; }
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function tourMatchHTML(t, m, isNext) {
+  const P = i => i === -1 ? '<i style="color:#b0bac8">BYE</i>' : i == null ? '<i style="color:#b0bac8">?</i>' : esc(t.players[i]);
+  const cls = i => m.w == null || i === -1 ? '' : m.w === i ? 'w' : 'l';
+  let sc = m.w == null ? 'vs' : m.a === -1 || m.b === -1 ? 'bye' : m.wo ? 'w/o' : `${m.sa} - ${m.sb}`;
+  if (m.pens) sc += `<br><small>pens ${m.pens[0]}-${m.pens[1]}</small>`;
+  return `<div class="tour-m${isNext ? ' next' : ''}"><span class="a ${cls(m.a)}">${P(m.a)}</span><span class="sc">${sc}</span><span class="b ${cls(m.b)}">${P(m.b)}</span></div>`;
+}
+// The bracket (knockout) or table + fixtures (league) of tournament t, as HTML
+function tourBodyHTML(t) {
+  const next = tourNextOf(t);
+  let html = '';
+  if (t.champion != null) {
+    html += `<div class="trophy">🏆</div><div class="label" style="margin:0">CHAMPION</div><div class="champ">${esc(t.players[t.champion])}</div>`;
+  }
+  if (t.format === 'ko') {
+    const rounds = Math.max(...t.matches.map(m => m.round));
+    for (let r = 0; r <= rounds; r++) {
+      const ms = t.matches.map((m, i) => ({ m, i })).filter(o => o.m.round === r);
+      html += `<div class="tour-round">${KO_ROUND_NAMES[ms.length] || 'ROUND ' + (r + 1)}</div>` + ms.map(o => tourMatchHTML(t, o.m, o.i === next)).join('');
+    }
+  } else {
+    html += `<table class="tour-table"><tr><th></th><th style="text-align:left">PLAYER</th><th>P</th><th>W</th><th>L</th><th>GD</th><th>PTS</th></tr>` +
+      leagueTable(t).map((r, k) => `<tr class="${k === 0 && r.p ? 'top' : ''}"><td>${k + 1}</td><td class="n">${esc(r.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('') +
+      '</table>';
+    const left = t.matches.filter(m => m.w == null).length;
+    html += `<div class="tour-round">MATCHES (${t.matches.length - left}/${t.matches.length} PLAYED)</div>` +
+      t.matches.map((m, i) => tourMatchHTML(t, m, i === next)).join('');
+  }
+  return html;
+}
+function renderTourScreen() {
+  const setup = !tour;
+  $('tourSetup').style.display = setup ? 'block' : 'none';
+  $('tourView').style.display = setup ? 'none' : 'block';
+  if (setup) return renderTourSetup();
+  const next = tourNext();
+  $('tourTitle').textContent = tour.format === 'ko' ? '🏆 KNOCKOUT' : '🏆 LEAGUE';
+  $('tourBody').innerHTML = tourBodyHTML(tour);
+  const nm = next >= 0 ? tour.matches[next] : null;
+  $('tourPlay').style.display = nm ? 'block' : 'none';
+  if (nm) $('tourPlay').textContent = `▶ PLAY: ${tour.players[nm.a]} vs ${tour.players[nm.b]}`;
+  $('tourEnd').textContent = tour.champion != null ? 'NEW TOURNAMENT' : 'END TOURNAMENT';
+  if (tour.champion != null && !tour.celebrated) { tour.celebrated = true; saveTour(); sfx.win(); burstConfetti(0, false); burstConfetti(1, true); }
+}
+// setup form
+let tourFmt = 'ko', tourCount = 4;
+const TOUR_DEFAULTS = ['RAVI', 'VAISHU', 'GOBAL', 'RAGU', 'VENKAT', 'NAVIN', 'AJITHA', 'SIGA'];
+function renderTourSetup() {
+  $('tourFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === tourFmt));
+  $('tourCount').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === tourCount));
+  const box = $('tourNames'), old = [...box.querySelectorAll('input')].map(i => i.value);
+  box.innerHTML = Array.from({ length: tourCount }, (_, i) =>
+    `<input maxlength="10" autocomplete="off" placeholder="PLAYER ${i + 1}" value="${esc(old[i] ?? TOUR_DEFAULTS[i])}">`).join('');
+  const games = tourFmt === 'ko' ? tourCount - 1 : tourCount * (tourCount - 1) / 2;
+  $('tourFmtInfo').textContent = tourFmt === 'ko'
+    ? `${games} matches. Lose once and you're out. ${tourCount === 4 || tourCount === 8 ? '' : 'Some players get a bye (go straight through) in round 1.'}`
+    : `${games} matches. Everyone plays everyone once. Win = 3 points.`;
+}
+$('tourFmt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tourFmt = b.dataset.v; renderTourSetup(); } });
+$('tourCount').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tourCount = +b.dataset.v; renderTourSetup(); } });
+$('tourBtn').onclick = () => { audio(); hideAll(); show('tourScreen'); renderTourScreen(); };
+$('tourBack').onclick = () => { hideAll(); show('menu'); };
+$('tourMenu').onclick = () => { hideAll(); show('menu'); };
+$('tourStart').onclick = () => {
+  audio();
+  const list = [...$('tourNames').querySelectorAll('input')].map((i, k) => (i.value.trim() || 'PLAYER ' + (k + 1)).toUpperCase().slice(0, 10));
+  tour = newTournament(tourFmt, list); saveTour();
+  renderTourScreen();
+};
+$('tourPlay').onclick = () => { audio(); playTourMatch(); };
+$('tourEnd').onclick = () => {
+  if (tour && tour.champion == null && !confirm('End this tournament? The results so far will be lost.')) return;
+  tour = null; try { localStorage.removeItem('ff_tour'); } catch (_) {}
+  renderTourScreen();
+};
+bindOnlineTourUI();
+$('tourNextBtn').onclick = () => {
+  // online tournament: the host takes everyone back to the bracket
+  if (net.inMatch && isTourRoom()) { audio(); netSend({ t: 'lobby' }); return; }
+  audio(); tourLeaveMatch();
+  state = 'menu'; ball = null; pieces = []; bodies = []; pauseBtn.style.display = 'none';
+  hideAll(); show('tourScreen'); renderTourScreen();
+};
 pauseBtn.onclick = () => {
   if (state === 'over' || state === 'menu') return;
   // online the match can't be paused for everyone: this menu only offers to leave
@@ -2595,6 +3321,7 @@ $('resumeBtn').onclick = () => { paused = false; last = performance.now(); hideA
 $('restartBtn').onclick = () => startMatch();
 const toMenu = () => {
   if (net.on) leaveRoom();
+  cpu = null; cpuAim = null; tourLeaveMatch();
   state = 'menu'; paused = false; ball = null; pieces = []; bodies = [];
   pauseBtn.style.display = 'none'; hideAll(); show('menu');
 };
@@ -2620,6 +3347,12 @@ $('createBtn').onclick = () => {
   net.on = true; net.code = '';
   // the room starts on the host's favourite stadium (they can change it in the lobby)
   netConnect(() => netSend({ t: 'create', cid: net.cid, name: myNameVal(), arena: localArena }));
+};
+// Online tournament room: up to 8 friends, 2 play each match and the rest watch
+$('createTourBtn').onclick = () => {
+  audio(); readOnlineForm(); onlineStatus('Connecting…');
+  net.on = true; net.code = '';
+  netConnect(() => netSend({ t: 'create', kind: 'tour', cid: net.cid, name: myNameVal(), arena: localArena }));
 };
 $('joinBtn').onclick = () => {
   audio(); readOnlineForm();

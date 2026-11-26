@@ -38,11 +38,12 @@ const LAG = +process.env.LAG_MS || 0;
 const out = (ws, s) => { if (ws && ws.readyState === 1) ws.send(s); };
 const deliver = (ws, s) => LAG ? setTimeout(() => out(ws, s), LAG) : out(ws, s);
 const send = (ws, o) => deliver(ws, JSON.stringify(o));
+const validArena = a => typeof a === 'string' && /^[a-z]{1,12}$/.test(a);
 const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 10) || 'PLAYER';
 
 function roster(room) {
   return {
-    t: 'roster', code: room.code, host: room.host, started: room.started, theme: room.theme,
+    t: 'roster', code: room.code, host: room.host, started: room.started, theme: room.theme, arena: room.arena,
     players: [...room.players.values()].map(p => ({ cid: p.cid, name: p.name, seat: p.seat, online: p.online })),
   };
 }
@@ -76,6 +77,7 @@ wss.on('connection', ws => {
         room = {
           code: newCode(), host: cid, started: false, players: new Map(), empty: 0,
           theme: [{ skin: 'classic', names: true }, { skin: 'classic', names: true }],   // coin style per team
+          arena: validArena(m.arena) ? m.arena : 'classic',                                // stadium (host picks)
         };
         rooms.set(room.code, room);
       } else {
@@ -109,6 +111,11 @@ wss.on('connection', ws => {
         broadcast(room, roster(room));
         break;
       }
+      case 'arena':                                  // only the host picks the stadium
+        if (me.cid !== room.host || room.started || !validArena(m.arena)) return;
+        room.arena = m.arena;
+        broadcast(room, roster(room));
+        break;
       case 'theme': {                                // a player sets THEIR team's coin style
         const skin = String(m.skin || '');
         if (room.started || !/^[a-z]{1,12}$/.test(skin)) return;

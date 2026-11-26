@@ -118,8 +118,8 @@
     border: none; background: #fff; font-size: 20px; box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer;
   }
   /* ----- Coin themes ----- */
-  .themes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
-  .skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .themes-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; text-align: center; }
+  .skins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 6px; }
   .skin {
     border: 2px solid transparent; border-radius: 10px; background: #f4f7fb; padding: 3px 0 2px; cursor: pointer;
     font: 800 8.5px "Trebuchet MS", sans-serif; color: #8a97ab; letter-spacing: .5px;
@@ -128,6 +128,15 @@
   .skin.on { border-color: #2a3b55; background: #fff; color: #2a3b55; }
   .skins.locked .skin { cursor: default; }
   .skins.locked .skin:not(.on) { opacity: .45; }
+  .arenas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .arena {
+    border: 2px solid transparent; border-radius: 12px; background: #f4f7fb; padding: 4px 0 3px; cursor: pointer;
+    font: 800 9px "Trebuchet MS", sans-serif; color: #8a97ab; letter-spacing: .5px; text-align: center;
+  }
+  .arena canvas { display: block; margin: 0 auto 3px; border-radius: 8px; }
+  .arena.on { border-color: #2a3b55; background: #fff; color: #2a3b55; }
+  .arenas.locked .arena { cursor: default; }
+  .arenas.locked .arena:not(.on) { opacity: .45; }
   .name-tog {
     display: block; width: 100%; margin-top: 6px; padding: 7px 4px; border-radius: 10px; border: 2px solid #dfe6ef;
     background: #f4f7fb; font: 800 11px "Trebuchet MS", sans-serif; color: #5b6b82; cursor: pointer; letter-spacing: .5px;
@@ -190,6 +199,17 @@
     <button class="btn blue" id="onlineBtn">🌐 PLAY ONLINE</button>
     <button class="btn alt" id="namesBtn">✎ PLAYER NAMES</button>
     <button class="btn alt" id="themesBtn">🎨 COIN THEMES</button>
+    <button class="btn alt" id="arenasBtn">🏟 STADIUM</button>
+  </div>
+</div>
+
+<!-- Stadium (1 phone) -->
+<div class="overlay" id="arenasScreen">
+  <div class="card names-card">
+    <h2 style="color:#2a3b55">STADIUM</h2>
+    <p style="margin:4px 0 8px">Where do you want to play?</p>
+    <div id="arenaPick"></div>
+    <button class="btn" id="arenasDone">DONE</button>
   </div>
 </div>
 
@@ -238,6 +258,8 @@
       <div><div class="team-h" style="color:#e8414b">RED</div><button class="seat r" data-seat="0"></button><button class="seat r" data-seat="1"></button></div>
       <div><div class="team-h" style="color:#1fa4dc">BLUE</div><button class="seat b" data-seat="2"></button><button class="seat b" data-seat="3"></button></div>
     </div>
+    <div class="label">STADIUM · THE HOST (★) PICKS</div>
+    <div id="lobbyArena"></div>
     <div class="label">COIN THEMES · YOUR TEAM PICKS ITS OWN</div>
     <div class="themes-grid"><div id="lobbyTheme0"></div><div id="lobbyTheme1"></div></div>
     <p id="lobbyInfo" style="margin:12px 0 0;font-size:12px"></p>
@@ -1342,15 +1364,89 @@ function drawGoal(top) {
   ctx.fillRect(GX1, top ? y0 : y0 + GD - 4, GW, 4);
 }
 
+// ---------- Stadiums (arenas) ----------
+// bg = around the pitch, border = pitch frame, turf = the 2 stripe colours, lines = markings
+const ARENAS = [
+  { id: 'classic', name: 'SKY PARK',    bg: '#4f9fd1', border: '#ffffff', turf: ['#56c152', '#4cb648'], lines: 'rgba(255,255,255,0.92)' },
+  { id: 'stadium', name: 'BIG STADIUM', bg: '#2c313a', border: '#ffffff', turf: ['#43b04e', '#3aa145'], lines: 'rgba(255,255,255,0.95)', crowd: true, checker: true },
+  { id: 'night',   name: 'NIGHT LIGHTS',bg: '#0b1626', border: '#cfd9e6', turf: ['#2f8f3f', '#297f38'], lines: 'rgba(255,255,255,0.88)', crowd: true, night: true },
+  { id: 'beach',   name: 'BEACH',       bg: '#f0dba6', border: '#fff8e6', turf: ['#f4d98f', '#eccf80'], lines: '#1f78c8', beach: true },
+  { id: 'snow',    name: 'SNOW BOWL',   bg: '#d6e4f0', border: '#ffffff', turf: ['#b6dcc0', '#aad3b5'], lines: '#ff7a3d', snow: true },
+  { id: 'futsal',  name: 'INDOOR',      bg: '#262b36', border: '#ffd166', turf: ['#dca468', '#d39a5d'], lines: '#ffffff', planks: true, boards: true },
+];
+const ARENA_IDS = ARENAS.map(a => a.id);
+let localArena = 'classic';
+try { const s = localStorage.getItem('ff_arena'); if (ARENA_IDS.includes(s)) localArena = s; } catch (_) {}
+// Online the host's choice (kept by the server) is used, else this phone's choice
+function currentArena() {
+  const id = net.on && net.roster && ARENA_IDS.includes(net.roster.arena) ? net.roster.arena : localArena;
+  return ARENAS.find(a => a.id === id) || ARENAS[0];
+}
+// tiny fixed pseudo-random numbers, so crowds/snow look the same every frame
+const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+
+// Fans in the stands above and below the pitch (beside the goals, under the scoreboard)
+function drawCrowd(A) {
+  const top = ['#1fa4dc', '#7fd3f5', '#ffffff', '#11739e', '#ffe14d'];   // blue end
+  const bot = ['#e8414b', '#ff8a8f', '#ffffff', '#b5262f', '#ffe14d'];   // red end
+  ctx.fillStyle = A.night ? '#121c2b' : '#3a404b';
+  ctx.fillRect(0, 50, W, T - 60); ctx.fillRect(0, B + 10, W, H - B - 10);
+  let n = 0;
+  for (const [y0, y1, cols] of [[54, T - 14, top], [B + 14, H - 4, bot]]) {
+    for (let y = y0; y <= y1; y += 7) {
+      for (let x = 5; x < W; x += 7) {
+        n++;
+        if (x > GX1 - 14 && x < GX2 + 14) continue;              // goal + net there
+        const c = cols[Math.floor(rnd(n) * cols.length)];
+        const bob = Math.sin(time * 4 + rnd(n + 7) * 6) * 0.8;  // fans bouncing
+        ctx.globalAlpha = A.night ? 0.55 : 0.9;
+        ctx.fillStyle = c;
+        ctx.beginPath(); ctx.arc(x, y + bob, 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 function drawField() {
-  // background
-  ctx.fillStyle = '#4f9fd1';
+  const A = currentArena();
+  // background (around the pitch)
+  ctx.fillStyle = A.bg;
   ctx.fillRect(0, 0, W, H);
+  if (A.beach) {
+    // the sea above and below, with little white waves
+    for (const [y0, h] of [[0, 92], [H - 50, 50]]) {
+      const g = ctx.createLinearGradient(0, y0, 0, y0 + h);
+      g.addColorStop(0, '#2b8fd6'); g.addColorStop(1, '#6cc6ef');
+      ctx.fillStyle = g; ctx.fillRect(0, y0, W, h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+      for (let row = 0; row < 3; row++) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 6) ctx.lineTo(x, y0 + 14 + row * 26 + Math.sin(x / 14 + time * 2 + row) * 3);
+        ctx.stroke();
+      }
+    }
+  }
+  if (A.crowd) drawCrowd(A);
+  if (A.boards) {
+    // advertising boards above and below the court
+    const ads = ['FLICK!', 'GOAL!', 'FLICK!', 'GOAL!'];
+    for (const y of [T - 10 - GD - 14, B + 10 + GD - 2]) {
+      for (let i = 0; i < 4; i++) {
+        const x = i < 2 ? 6 + i * 44 : W - 94 + (i - 2) * 44;
+        ctx.fillStyle = i % 2 ? '#e8414b' : '#1fa4dc';
+        roundRect(x, y, 40, 14, 3); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '900 8px "Trebuchet MS", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(ads[i], x + 20, y + 7.5);
+      }
+    }
+  }
 
   drawGoal(true); drawGoal(false);
 
-  // white outer border
-  ctx.fillStyle = '#ffffff';
+  // outer border of the pitch
+  ctx.fillStyle = A.border;
   ctx.fillRect(L - 10, T - 10, R - L + 20, 10);
   ctx.fillRect(L - 10, B, R - L + 20, 10);
   ctx.fillRect(L - 10, T - 10, 10, B - T + 20);
@@ -1359,20 +1455,44 @@ function drawField() {
   ctx.fillStyle = TEAM[1].net; ctx.fillRect(GX1, T - 10, GW, 10);
   ctx.fillStyle = TEAM[0].net; ctx.fillRect(GX1, B, GW, 10);
 
-  // grass stripes
+  // playing surface: grass stripes / sand / snow / wooden court
   const bands = 12, bh = (B - T) / bands;
   for (let i = 0; i < bands; i++) {
-    ctx.fillStyle = i % 2 ? '#4cb648' : '#56c152';
+    ctx.fillStyle = A.turf[i % 2];
     ctx.fillRect(L, T + i * bh, R - L, bh + 0.5);
+  }
+  if (A.checker) {   // mowed in a criss-cross pattern
+    const cw = (R - L) / 6;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    for (let i = 0; i < bands; i++) for (let j = i % 2; j < 6; j += 2) ctx.fillRect(L + j * cw, T + i * bh, cw, bh + 0.5);
+  }
+  if (A.planks) {    // wooden floor boards
+    ctx.strokeStyle = 'rgba(90,50,20,0.25)'; ctx.lineWidth = 1;
+    for (let x = L + 14; x < R; x += 14) { ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, B); ctx.stroke(); }
+    for (let i = 0; i < 40; i++) {
+      const x = L + 14 * Math.floor(rnd(i) * 24), y = T + rnd(i + 99) * (B - T);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 14, y); ctx.stroke();
+    }
+  }
+  if (A.beach) {     // sand grains
+    ctx.fillStyle = 'rgba(160,120,60,0.18)';
+    for (let i = 0; i < 160; i++) ctx.fillRect(L + rnd(i) * (R - L), T + rnd(i + 500) * (B - T), 1.5, 1.5);
+  }
+  if (A.snow) {      // snow drifts along the edges
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    for (let i = 0; i < 26; i++) {
+      const side = i % 2, y = T + rnd(i + 40) * (B - T);
+      ctx.beginPath(); ctx.ellipse(side ? R - 4 : L + 4, y, 9, 14 + rnd(i) * 10, 0, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   // markings
-  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.strokeStyle = A.lines;
   ctx.lineWidth = 3;
   ctx.strokeRect(L + 8, T + 8, R - L - 16, B - T - 16);
   ctx.beginPath(); ctx.moveTo(L + 8, CY); ctx.lineTo(R - 8, CY); ctx.stroke();
   ctx.beginPath(); ctx.arc(CX, CY, 42, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = A.lines;
   ctx.beginPath(); ctx.arc(CX, CY, 3.5, 0, Math.PI * 2); ctx.fill();
 
   const bw = BOX_W, bhh = BOX_D;
@@ -1383,6 +1503,53 @@ function drawField() {
   // corner arcs
   [[L + 8, T + 8, 0], [R - 8, T + 8, Math.PI / 2], [R - 8, B - 8, Math.PI], [L + 8, B - 8, Math.PI * 1.5]]
     .forEach(([x, y, a]) => { ctx.beginPath(); ctx.arc(x, y, 12, a, a + Math.PI / 2); ctx.stroke(); });
+
+  // floodlights: bright glow from the 4 corners of the stadium
+  if (A.night) {
+    for (const [x, y] of [[0, 50], [W, 50], [0, H], [W, H]]) {
+      const g = ctx.createRadialGradient(x, y, 4, x, y, 230);
+      g.addColorStop(0, 'rgba(255,250,215,0.42)'); g.addColorStop(1, 'rgba(255,250,215,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+  }
+}
+
+// Things that float above the coins: falling snow, camera flashes in the night crowd
+function drawArenaFx() {
+  const A = currentArena();
+  if (A.snow) {
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 46; i++) {
+      const sp = 14 + rnd(i) * 22;
+      const y = (rnd(i + 3) * H + time * sp) % H;
+      const x = (rnd(i + 9) * W + Math.sin(time * 0.8 + i) * 10 + W) % W;
+      ctx.beginPath(); ctx.arc(x, y, 1.2 + rnd(i + 5) * 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (A.night) {
+    for (let i = 0; i < 6; i++) {
+      const k = Math.floor(time * 3 + i * 1.7);
+      if (rnd(k * 13 + i) > 0.35) continue;                   // a phone camera flash now and then
+      const top = rnd(k + i) < 0.5;
+      let x = 6 + rnd(k * 7 + i) * (W - 12);
+      if (x > GX1 - 14 && x < GX2 + 14) x = x < CX ? GX1 - 20 : GX2 + 20;
+      const y = top ? 56 + rnd(k * 3) * 36 : B + 16 + rnd(k * 5) * 30;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 7);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 7, y - 7, 14, 14);
+    }
+  }
+}
+
+// Stadium preview tile: the top half of the pitch with its surroundings
+function drawArenaPreview(cv, arenaId) {
+  const k = window.devicePixelRatio || 1, w = 84, h = 76;
+  if (cv.width !== w * k) { cv.width = w * k; cv.height = h * k; cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+  const c2 = cv.getContext('2d'), saved = ctx, savedLocal = localArena, savedNet = net.on;
+  const s = w / W;
+  c2.setTransform(k * s, 0, 0, k * s, 0, -k * s * 46);   // show from just above the stands
+  ctx = c2; localArena = arenaId; net.on = false;          // draw this arena, not the current one
+  try { drawField(); drawArenaFx(); } finally { ctx = saved; localArena = savedLocal; net.on = savedNet; }
 }
 
 function drawPiece(p) {
@@ -1535,13 +1702,14 @@ function drawCoin(p, theme) {
   }
 
   // emblem: the player's name (if this team shows names) or a star
-  const label = theme.names ? (names.players[p.team][p.idx] || '').toUpperCase() : '';
+  // (a preview coin can bring its own label, and is always drawn upright)
+  const label = theme.names ? (p.label ?? names.players[p.team][p.idx] ?? '').toUpperCase() : '';
   ctx.save();
   if (glow) { ctx.shadowColor = team.main; ctx.shadowBlur = glow; }
   if (label) {
     // Name on the coin, shrunk to fit; flipped for the top (blue) player so they can read it.
     ctx.translate(x, y);
-    if (p.team === 1) ctx.rotate(Math.PI);
+    if (p.team === 1 && !p.upright) ctx.rotate(Math.PI);
     let size = Math.round(r * 0.56);
     ctx.font = `900 ${size}px "Trebuchet MS", sans-serif`;
     const maxW = fr * 2 - 1;
@@ -1565,16 +1733,20 @@ function drawCoin(p, theme) {
   ctx.restore();
 }
 
-// Small preview coin on a separate canvas (themes screen / lobby)
+// Small preview coin on a separate canvas (themes screen / lobby).
+// The previews show these sample names (only here; the game uses the real player names).
+const PREVIEW_LABELS = [null, 'RAVI'];   // red: its first outfield player's name, blue: RAVI
 function drawCoinPreview(cv, t, theme) {
-  const k = window.devicePixelRatio || 1, size = 46;
+  // 38px tiles so 3 coins per team fit side by side on a phone-width card
+  const k = window.devicePixelRatio || 1, size = 38, s = size / 46;
   if (cv.width !== size * k) { cv.width = cv.height = size * k; cv.style.width = cv.style.height = size + 'px'; }
   const c2 = cv.getContext('2d'), saved = ctx;
-  c2.setTransform(k, 0, 0, k, 0, 0); c2.clearRect(0, 0, size, size);
+  c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, cv.width, cv.height);
+  c2.setTransform(k * s, 0, 0, k * s, 0, 0);
   ctx = c2;
   try {
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; circle(23 + 2.5, 21 + 3.5, 18); ctx.fill();
-    drawCoin({ x: 23, y: 21, r: 18, team: t, idx: 1 }, theme);
+    drawCoin({ x: 23, y: 21, r: 18, team: t, idx: 1, upright: true, label: PREVIEW_LABELS[t] ?? undefined }, theme);
   } finally { ctx = saved; }
 }
 
@@ -1869,8 +2041,11 @@ function drawOverlays() {
 
 function render() {
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
-  ctx.fillStyle = '#4f9fd1';
+  const arena = currentArena();
+  ctx.fillStyle = arena.bg;
   ctx.fillRect(0, 0, W, H);
+  // the page around the game takes the stadium's colour too
+  if (document.body.dataset.arena !== arena.id) { document.body.dataset.arena = arena.id; document.body.style.background = arena.bg; }
   // pitch + coins + overlays are drawn through the camera zoom; the scoreboard is not
   ctx.save();
   ctx.translate(CX, CY); ctx.scale(zoom, zoom); if (flipped()) ctx.rotate(Math.PI); ctx.translate(-CX, -CY);
@@ -1880,6 +2055,7 @@ function render() {
     for (const p of pieces) drawPiece(p);
     drawBall();
   }
+  drawArenaFx();
   drawConfetti();
   drawOverlays();
   ctx.restore();
@@ -2253,6 +2429,9 @@ function renderLobby() {
     btn.firstChild.textContent = role;
     btn.lastChild.textContent = p ? p.name + (p.cid === r.host ? ' ★' : '') : '+ SIT HERE';
   });
+  // the host picks the stadium for everyone
+  renderArenaPicker($('lobbyArena'), currentArena().id, r.host === net.cid && !r.started,
+    id => netSend({ t: 'arena', arena: id }));
   // each team picks its own coin style + names on/off; you can only change your own team's
   for (let t = 0; t < 2; t++) {
     renderThemePicker($('lobbyTheme' + t), t, teamTheme(t), net.mySeat >= 0 && myTeam() === t && !r.started,
@@ -2296,7 +2475,31 @@ function setOverButtons() {
 // ---------- UI ----------
 const $ = id => document.getElementById(id);
 function show(id) { $(id).classList.add('show'); }
-function hideAll() { ['menu', 'pause', 'over', 'names', 'online', 'lobby', 'themes'].forEach(id => $(id).classList.remove('show')); }
+function hideAll() { ['menu', 'pause', 'over', 'names', 'online', 'lobby', 'themes', 'arenasScreen'].forEach(id => $(id).classList.remove('show')); }
+
+// ----- Stadium picker (menu for 1 phone, lobby for the online host) -----
+function renderArenaPicker(box, selectedId, editable, onChange) {
+  if (!box.firstChild) {
+    box.innerHTML = `<div class="arenas">${ARENAS.map(a => `<div class="arena" data-arena="${a.id}"><canvas></canvas>${a.name}</div>`).join('')}</div>`;
+    box.firstChild.addEventListener('click', e => {
+      const el = e.target.closest('.arena');
+      if (el && box._editable) box._onChange(el.dataset.arena);
+    });
+  }
+  box._editable = editable; box._onChange = onChange;
+  box.firstChild.classList.toggle('locked', !editable);
+  box.querySelectorAll('.arena').forEach(el => {
+    el.classList.toggle('on', el.dataset.arena === selectedId);
+    drawArenaPreview(el.querySelector('canvas'), el.dataset.arena);
+  });
+}
+function renderArenasScreen() {
+  renderArenaPicker($('arenaPick'), localArena, true, id => {
+    localArena = id;
+    try { localStorage.setItem('ff_arena', id); } catch (_) {}
+    renderArenasScreen();
+  });
+}
 
 // ----- Coin theme picker (used on the themes screen and in the online lobby) -----
 // editable = false shows the other team's choice without letting this phone change it
@@ -2350,6 +2553,8 @@ function saveNames() {
 $('namesBtn').onclick = () => { fillNameInputs(); hideAll(); show('names'); };
 $('themesBtn').onclick = () => { hideAll(); show('themes'); renderThemesScreen(); };
 $('themesDone').onclick = () => { hideAll(); show('menu'); };
+$('arenasBtn').onclick = () => { hideAll(); show('arenasScreen'); renderArenasScreen(); };
+$('arenasDone').onclick = () => { hideAll(); show('menu'); };
 $('namesDone').onclick = () => { saveNames(); hideAll(); show('menu'); };
 $('namesClear').onclick = () => {
   const keep = names; names = cloneNames(DEFAULT_NAMES); fillNameInputs(); names = keep;
@@ -2413,7 +2618,8 @@ $('onlineBack').onclick = () => { leaveRoom(); hideAll(); show('menu'); };
 $('createBtn').onclick = () => {
   audio(); readOnlineForm(); onlineStatus('Connecting…');
   net.on = true; net.code = '';
-  netConnect(() => netSend({ t: 'create', cid: net.cid, name: myNameVal() }));
+  // the room starts on the host's favourite stadium (they can change it in the lobby)
+  netConnect(() => netSend({ t: 'create', cid: net.cid, name: myNameVal(), arena: localArena }));
 };
 $('joinBtn').onclick = () => {
   audio(); readOnlineForm();

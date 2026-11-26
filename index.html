@@ -1942,8 +1942,9 @@ function frame(now) {
 }
 
 // ---------- Online: networking ----------
-const DEFAULT_SERVER = 'wss://flick-football.onrender.com/ws';   // the online server on Render
-const OLD_SERVERS = ['ws://192.168.29.241:8080/ws'];               // home-Wi-Fi test server (replaced)
+const DEFAULT_SERVER = 'wss://flick-football-sg.onrender.com/ws';   // online server on Render, Singapore
+// older servers a phone may still have saved: home-Wi-Fi test server, Render US (both replaced)
+const OLD_SERVERS = ['ws://192.168.29.241:8080/ws', 'wss://flick-football.onrender.com/ws'];
 function defaultServer() {
   // opened in a browser from the game server itself -> use that same server
   const web = location.protocol === 'http:' || location.protocol === 'https:';

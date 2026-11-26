@@ -33,7 +33,11 @@ function newCode() {
   do { c = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join(''); } while (rooms.has(c));
   return c;
 }
-const send = (ws, o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+// LAG_MS=150 adds a fake one-way delay to every relayed message (for testing a slow connection)
+const LAG = +process.env.LAG_MS || 0;
+const out = (ws, s) => { if (ws && ws.readyState === 1) ws.send(s); };
+const deliver = (ws, s) => LAG ? setTimeout(() => out(ws, s), LAG) : out(ws, s);
+const send = (ws, o) => deliver(ws, JSON.stringify(o));
 const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 10) || 'PLAYER';
 
 function roster(room) {
@@ -44,7 +48,7 @@ function roster(room) {
 }
 function broadcast(room, o, exceptCid) {
   const s = JSON.stringify(o);
-  for (const p of room.players.values()) if (p.cid !== exceptCid && p.ws && p.ws.readyState === 1) p.ws.send(s);
+  for (const p of room.players.values()) if (p.cid !== exceptCid && p.ws) deliver(p.ws, s);
 }
 const freeSeat = room => { for (let s = 0; s < SEATS; s++) if (![...room.players.values()].some(p => p.seat === s)) return s; return -1; };
 
@@ -128,7 +132,7 @@ wss.on('connection', ws => {
         broadcast(room, { t: 'lobby' });
         broadcast(room, roster(room));
         break;
-      case 'snap': case 'over':                      // host -> everyone
+      case 'snap': case 'over': case 'shotStart':    // host -> everyone
         if (me.cid !== room.host) return;
         broadcast(room, m, me.cid);
         break;

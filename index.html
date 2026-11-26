@@ -789,6 +789,7 @@ function markOnTarget() {
 }
 // Ball touched by a coin during a shot (called from collideBodies)
 function onBallTouch(p, ballVy) {
+  if (net.role === 'client') return;   // commentary + stats come from the host
   if (mode !== 'match' || state !== 'moving' || shotInfo.saved) return;
   // keeper of the defending team stopping a ball that was heading at their goal
   const towardOwnGoal = p.team === 0 ? ballVy > 1.5 : ballVy < -1.5;
@@ -799,6 +800,7 @@ function onBallTouch(p, ballVy) {
 }
 // Ball hit a post (called from collideSeg)
 function onPostHit(speed) {
+  if (net.role === 'client') return;
   if (mode !== 'match' || state !== 'moving' || shotInfo.post || speed < 2) return;
   shotInfo.post = true;
   say(LINES.post(), turn);
@@ -925,7 +927,7 @@ function collideSeg(o, s) {
   t = t < 0 ? 0 : t > 1 ? 1 : t;
   const px = x1 + dx * t, py = y1 + dy * t;
   let nx = o.x - px, ny = o.y - py;
-  const d = Math.hypot(nx, ny);
+  const d = Math.sqrt(nx * nx + ny * ny);   // sqrt (not hypot): exact same result on every phone
   if (d >= o.r || d < 1e-6) return;
   nx /= d; ny /= d;
   o.x = px + nx * o.r; o.y = py + ny * o.r;
@@ -964,7 +966,7 @@ function physicsStep() {
     if (k) {
       for (const b of bodies) {
         if (b === k) continue;
-        if (Math.hypot(b.x - k.x, b.y - k.y) < b.r + k.r - 0.5) { k.x = kPrev; k.vx = 0; break; }
+        if (Math.sqrt((b.x - k.x) ** 2 + (b.y - k.y) ** 2) < b.r + k.r - 0.5) { k.x = kPrev; k.vx = 0; break; }
       }
     }
   }
@@ -974,7 +976,7 @@ function physicsStep() {
     const isBall = b === ball;
     const f = isBall ? BALL_FRICTION : PIECE_FRICTION;
     b.vx *= f; b.vy *= f;
-    let sp = Math.hypot(b.vx, b.vy);
+    let sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
     const roll = isBall ? BALL_ROLL : PIECE_ROLL;
     if (sp <= roll || sp < STOP_EPS) { b.vx = 0; b.vy = 0; sp = 0; }
     else { const k = (sp - roll) / sp; b.vx *= k; b.vy *= k; sp -= roll; moving = true; }
@@ -1261,9 +1263,11 @@ function release(e, cancel) {
   const sp = Math.pow(power, POWER_CURVE) * MAX_SPEED;
   const vx = dx / len * sp, vy = dy / len * sp;
   if (net.role === 'client') {
-    // the host runs the match: send the flick there and wait for the next snapshot
+    // the host runs the match: send the flick there...
     netSend({ t: 'shot', i: pieces.indexOf(pc), vx, vy, p: power });
     pendingShot = true; pendingShotAt = performance.now();
+    // ...and play it right away on this phone too (same physics, same start), so there is no wait
+    if (mode === 'match') startLocalSim(null, true, () => { pc.vx = vx; pc.vy = vy; sfx.shoot(power); });
     return;
   }
   applyShot(pc, vx, vy, power);
@@ -1279,8 +1283,15 @@ function remoteShot(m) {
   aim = null; selected = null;
   applyShot(pc, vx, vy, power);
 }
+let shotNo = 0;   // host: counts shots, so phones know which shot a snapshot is after
 function applyShot(pc, vx, vy, power) {
   pc.vx = vx; pc.vy = vy;
+  shotNo++;
+  // Online: tell every phone about the shot with the exact start positions, so each one
+  // plays the shot with its own physics instead of waiting for a stream of positions
+  if (net.role === 'host' && net.inMatch && mode === 'match') {
+    netSend({ t: 'shotStart', n: shotNo, seat: activeSeat, p: power, b: bodies.map(b => [b.x, b.y, b.vx, b.vy]) });
+  }
   state = 'moving';
   moveTime = 0;
   sfx.shoot(power);
@@ -1931,7 +1942,8 @@ function frame(now) {
 }
 
 // ---------- Online: networking ----------
-const DEFAULT_SERVER = 'ws://192.168.29.241:8080/ws';   // this PC on the home Wi-Fi (change after deploying)
+const DEFAULT_SERVER = 'wss://flick-football.onrender.com/ws';   // the online server on Render
+const OLD_SERVERS = ['ws://192.168.29.241:8080/ws'];               // home-Wi-Fi test server (replaced)
 function defaultServer() {
   // opened in a browser from the game server itself -> use that same server
   const web = location.protocol === 'http:' || location.protocol === 'https:';
@@ -2009,6 +2021,7 @@ function onNetMessage(m) {
       hideAll(); show('online');
       break;
     case 'snap': if (net.role === 'client' && net.inMatch) applySnap(m); break;
+    case 'shotStart': if (net.role === 'client' && net.inMatch) onShotStart(m); break;
     case 'over':
       if (net.role !== 'client') break;
       $('winText').textContent = m.wt; $('winText').style.color = m.wc;
@@ -2034,19 +2047,22 @@ let snapCount = 0;
 function hostTick() {
   snapCount++;
   checkEmptyTeams();
-  const busy = state === 'moving' || state === 'goal' || state === 'replay' || netEvents.length;
+  // match shots are played by each phone itself, so only penalties need a stream while moving
+  const busy = (state === 'moving' && mode !== 'match') || state === 'goal' || state === 'replay' || netEvents.length;
   if (busy || snapCount % 4 === 0) netSendSnap();
 }
 const r1 = v => Math.round(v * 10) / 10;
 function netSendSnap() {
+  const pos = state === 'aim' || state === 'intro' || state === 'over' ? v => v : r1;
   const s = {
-    st: state, md: mode, tn: turn, as: activeSeat, pu: passUsed, sc: score, ck: r1(clock), tu: timeUp,
+    st: state, md: mode, tn: turn, as: activeSeat, pu: passUsed, sn: shotNo, sc: score, ck: r1(clock), tu: timeUp,
     tt: r1(turnTimer), bt: r1(bannerTimer), ft: r1(formationTimer), fm: formation, gt: r1(goalTimer), gm: goalTeam,
     sr: scorer, gl: goalLine, pn: pens,
     cm: comment && { text: comment.text, team: comment.team, t: r1(comment.t), dur: comment.dur },
     mg: msg && { text: msg.text, sub: msg.sub, color: msg.color, t: r1(msg.t), dur: msg.dur },
     cf: [settings.goalsToWin, settings.turnTime, settings.matchMins],
-    b: bodies.map(b => [r1(b.x), r1(b.y), Math.round(b.rot * 100) / 100, b.team, b.idx | 0, 0, b.popT > 0 ? r1(b.popT) : 0, b.fixed ? 1 : 0]),
+    // exact positions while the discs are still, so the next shot starts identically everywhere
+    b: bodies.map(b => [pos(b.x), pos(b.y), Math.round(b.rot * 100) / 100, b.team, b.idx | 0, 0, b.popT > 0 ? r1(b.popT) : 0, b.fixed ? 1 : 0]),
   };
   if (snapCount % 30 === 0 || !net.sentNames) { s.nm = names; net.sentNames = true; }
   netSend({ t: 'snap', s, ev: netEvents });
@@ -2079,7 +2095,29 @@ function checkEmptyTeams() {
   }
 }
 
-// ----- Other phones: draw the host's game -----
+// ----- Other phones: play shots locally, draw the rest from the host -----
+// During a shot each phone runs the same physics from the same exact start, so the shot is
+// smooth and has no network delay. When the host says the shot is over, every phone
+// lines up with the host's positions (the host always has the final say).
+const simDiffs = [];
+if (/[?&]debug/.test(location.search)) window.ffDebug = () => ({ simDiffs, localSim, state, sn: localSim && localSim.n });
+let localSim = null;   // { n: host shot number (null until the host confirms), predicted, at, acc }
+function startLocalSim(n, predicted, setup, startB) {
+  bodies.forEach((b, i) => {
+    if (startB && startB[i]) { [b.x, b.y, b.vx, b.vy] = startB[i]; }
+    else { if (b.tx != null) { b.x = b.tx; b.y = b.ty; } b.vx = 0; b.vy = 0; }
+  });
+  if (setup) setup();
+  localSim = { n, predicted, at: performance.now(), acc: 0 };
+  state = 'moving'; aim = null; selected = null;
+}
+function onShotStart(m) {
+  // my own flick: already playing it since I let go
+  if (localSim && localSim.predicted && localSim.n == null && m.seat === net.mySeat) { localSim.n = m.n; return; }
+  if (!Array.isArray(m.b) || bodies.length !== m.b.length) return;
+  startLocalSim(m.n, false, () => sfx.shoot(m.p), m.b);
+}
+
 function applySnap(m) {
   const s = m.s;
   if (s.nm) names = s.nm;
@@ -2087,21 +2125,37 @@ function applySnap(m) {
   turnTimer = s.tt; bannerTimer = s.bt; formationTimer = s.ft; formation = s.fm; goalTimer = s.gt; goalTeam = s.gm;
   scorer = s.sr; goalLine = s.gl; pens = s.pn; comment = s.cm; msg = s.mg;
   [settings.goalsToWin, settings.turnTime, settings.matchMins] = s.cf;
+  // Is this phone still playing a shot itself? It stops once the host has finished that shot
+  // (or, for my own flick that the host never accepted, after a short wait).
+  let simming = false;
+  if (localSim) {
+    const done = s.st !== 'moving' && (localSim.n != null ? s.sn >= localSim.n : performance.now() - localSim.at > 2500);
+    if (done) {
+      // how far my own physics ended from the host's (should be 0); visible with ?debug
+      if (localSim.n != null && s.st === 'aim') simDiffs.push(bodies.some(b => b.vx || b.vy) ? 'still-moving' : Math.max(...s.b.map((d, i) => bodies[i] ? Math.hypot(bodies[i].x - d[0], bodies[i].y - d[1]) : 0)));
+      localSim = null;
+    } else { simming = true; state = 'moving'; }
+  }
   // bodies: rebuild if the set changed (kick-off, penalties), else glide toward the new spots
   const nb = s.b;
   const same = bodies.length === nb.length && nb.every((d, i) => bodies[i].team === d[3] && bodies[i].idx === d[4]);
   if (!same) {
-    bodies = nb.map(d => { const b = makeBody(d[0], d[1], d[3] < 0 ? BALL_R : PIECE_R, 1, d[3]); b.idx = d[4]; return b; });
+    // real sizes AND masses: this phone runs the same physics as the host during shots
+    bodies = nb.map(d => { const b = makeBody(d[0], d[1], d[3] < 0 ? BALL_R : PIECE_R, d[3] < 0 ? BALL_M : PIECE_M, d[3]); b.idx = d[4]; return b; });
     pieces = bodies.filter(b => b.team >= 0);
     ball = bodies.find(b => b.team < 0) || null;
     if (!ball) { pieces = []; bodies = []; }
   }
   nb.forEach((d, i) => {
     const b = bodies[i]; if (!b) return;
-    b.tx = d[0]; b.ty = d[1]; b.rot = d[2]; b.popT = d[6]; b.fixed = !!d[7];
+    b.popT = d[6]; b.fixed = !!d[7];
+    if (simming) return;                                   // positions come from my own physics
+    b.tx = d[0]; b.ty = d[1]; b.rot = d[2];
     if (Math.hypot(b.x - b.tx, b.y - b.ty) > 80) { b.x = b.tx; b.y = b.ty; }   // big jump: snap
   });
   for (const e of m.ev || []) {
+    // while playing the shot myself, my physics already makes the kick/bump sounds
+    if (simming && e[0] === 's' && (e[1] === 'hit' || e[1] === 'wall' || e[1] === 'shoot')) continue;
     if (e[0] === 's' && sfx[e[1]]) { sfx[e[1]](...e[2]); if (e[1] === 'goal' && navigator.vibrate) navigator.vibrate([80, 60, 160]); }
     else if (e[0] === 'c') burstConfetti(e[1], e[2]);
   }
@@ -2109,7 +2163,17 @@ function applySnap(m) {
   if (state !== 'over' && $('over').classList.contains('show')) hideAll();   // host started a rematch
 }
 function clientTick(dt) {
-  for (const b of bodies) if (b.tx != null) { b.x += (b.tx - b.x) * 0.45; b.y += (b.ty - b.y) * 0.45; }
+  if (localSim) {
+    // same fixed 1/60 s steps as the host
+    localSim.acc += dt;
+    while (localSim.acc >= STEP) { physicsStep(); localSim.acc -= STEP; }
+  } else {
+    for (const b of bodies) if (b.tx != null) {
+      b.x += (b.tx - b.x) * 0.45; b.y += (b.ty - b.y) * 0.45;
+      // land exactly on the host's spot, so the next shot starts identically everywhere
+      if (Math.abs(b.tx - b.x) < 0.05 && Math.abs(b.ty - b.y) < 0.05) { b.x = b.tx; b.y = b.ty; }
+    }
+  }
   if (confetti.length) updateConfetti(dt);
   if (comment) comment.t = Math.max(0.01, comment.t - dt);
   if (msg) msg.t = Math.max(0.01, msg.t - dt);
@@ -2211,7 +2275,7 @@ function beginOnlineMatch() {
   hideAll();
   pauseBtn.style.display = 'flex'; chatBtn.style.display = 'block';
   for (const k in remoteAims) delete remoteAims[k];
-  pings = []; pendingShot = false; zoom = 1; emptySince = [0, 0];
+  pings = []; pendingShot = false; zoom = 1; emptySince = [0, 0]; localSim = null;
   if (net.role === 'host') startMatch();
   else { state = 'intro'; ball = null; pieces = []; bodies = []; resetStats(); }
 }
@@ -2334,7 +2398,10 @@ $('lobbyBtn').onclick = () => netSend({ t: 'lobby' });
 
 // ----- Online screens -----
 try { $('myName').value = localStorage.getItem('ff_myname') || ''; } catch (_) {}
-try { $('serverUrl').value = localStorage.getItem('ff_server') || defaultServer(); } catch (_) { $('serverUrl').value = defaultServer(); }
+try {
+  const saved = localStorage.getItem('ff_server');
+  $('serverUrl').value = saved && !OLD_SERVERS.includes(saved) ? saved : defaultServer();
+} catch (_) { $('serverUrl').value = defaultServer(); }
 if (location.port) $('serverUrl').value = defaultServer();   // opened from the server: always use it
 function readOnlineForm() {
   net.url = $('serverUrl').value.trim();

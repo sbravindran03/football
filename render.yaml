@@ -1,8 +1,10 @@
 # Render blueprint: the Flick Football online server (rooms + relay, also serves the game page)
+# Singapore = closest Render region to India (much lower delay than the default US region).
 services:
   - type: web
-    name: flick-football
+    name: flick-football-sg
     runtime: node
+    region: singapore
     rootDir: server
     plan: free
     buildCommand: npm install

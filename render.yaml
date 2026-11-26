@@ -1,0 +1,10 @@
+# Render blueprint: the Flick Football online server (rooms + relay, also serves the game page)
+services:
+  - type: web
+    name: flick-football
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health

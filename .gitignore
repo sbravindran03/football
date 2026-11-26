@@ -1,0 +1,6 @@
+# Only the game page and the server go online; the Android project and builds stay local
+android-app/
+*.apk
+index.backup-*.html
+node_modules/
+.claude/

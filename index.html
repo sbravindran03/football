@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#4f9fd1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Flick Football</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #4f9fd1;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+    overscroll-behavior: none;
+  }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; touch-action: none; }
+  #pauseBtn {
+    position: absolute; width: 44px; height: 44px; border-radius: 50%;
+    border: none; background: #fff; color: #c9407a; font-size: 18px; font-weight: 900;
+    box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer; display: none;
+    align-items: center; justify-content: center;
+  }
+  #skipBtn {
+    position: absolute; display: none; z-index: 5;
+    padding: 10px 18px; border: none; border-radius: 22px;
+    background: #ffe14d; color: #2a3b55; font: 900 15px "Trebuchet MS", sans-serif; letter-spacing: 1px;
+    box-shadow: 0 3px 0 rgba(0,0,0,.25); cursor: pointer; font-family: inherit;
+  }
+  #skipBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  .overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(20, 40, 70, .72); z-index: 10; padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    background: #fff; border-radius: 22px; padding: 26px 22px; width: 100%; max-width: 340px;
+    text-align: center; box-shadow: 0 8px 0 rgba(0,0,0,.18);
+  }
+  .card h1 { font-size: 32px; color: #2a3b55; letter-spacing: 1px; line-height: 1.1; }
+  .card h1 .r { color: #e8414b; } .card h1 .b { color: #1fa4dc; }
+  .card h2 { font-size: 28px; margin-bottom: 6px; }
+  .card p { color: #5b6b82; font-size: 14px; line-height: 1.45; margin: 10px 0 16px; }
+  .label { font-size: 12px; font-weight: 800; color: #8a97ab; letter-spacing: 1.5px; margin: 14px 0 8px; }
+  .seg { display: flex; gap: 8px; justify-content: center; }
+  .seg button {
+    flex: 1; padding: 10px 0; border-radius: 12px; border: 2px solid #dfe6ef; background: #f4f7fb;
+    font-size: 16px; font-weight: 800; color: #5b6b82; cursor: pointer; font-family: inherit;
+  }
+  .seg button.on { background: #2a3b55; border-color: #2a3b55; color: #fff; }
+  .btn {
+    display: block; width: 100%; padding: 15px; margin-top: 12px; border: none; border-radius: 14px;
+    font-size: 19px; font-weight: 900; color: #fff; background: #3cc46a; cursor: pointer;
+    box-shadow: 0 4px 0 #2a9a50; font-family: inherit; letter-spacing: 1px;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2a9a50; }
+  .btn.alt { background: #8a97ab; box-shadow: 0 4px 0 #66738a; }
+  .btn.alt:active { box-shadow: 0 1px 0 #66738a; }
+  .demo { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
+  .disc { width: 38px; height: 38px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.2), 0 0 0 2px #dfe6ef;
+          display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; }
+  .disc.r { background: #e8414b; } .disc.b { background: #1fa4dc; }
+  #over .card { max-height: calc(100vh - 32px); overflow-y: auto; touch-action: pan-y; }
+  .stats { width: 100%; border-collapse: collapse; margin: 4px 0 6px; font-size: 15px; }
+  .stats td { padding: 6px 4px; border-top: 1px solid #edf1f6; font-weight: 900; color: #2a3b55; }
+  .stats td.l { text-align: center; color: #8a97ab; font-size: 11px; letter-spacing: 1px; font-weight: 800; }
+  .stats td.r { color: #e8414b; text-align: left; width: 22%; } .stats td.b { color: #1fa4dc; text-align: right; width: 22%; }
+  .stats-head td { border-top: none; font-size: 12px; }
+  .scorers { font-size: 13px; color: #5b6b82; margin: 6px 0 2px; line-height: 1.6; }
+  .scorers b { color: #2a3b55; }
+  .names-card { max-height: calc(100vh - 32px); overflow-y: auto; touch-action: pan-y; }
+  .names-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .names-grid input {
+    width: 100%; padding: 9px 8px; margin-bottom: 7px; border-radius: 10px; border: 2px solid #dfe6ef;
+    font: 800 15px inherit; font-family: inherit; text-align: center; color: #2a3b55; background: #f4f7fb;
+    user-select: text; -webkit-user-select: text; text-transform: uppercase;
+  }
+  .names-grid input:focus { outline: none; border-color: #2a3b55; background: #fff; }
+  .names-grid input.team-in { color: #fff; border: none; font-size: 16px; }
+  .names-grid input.team-in::placeholder { color: rgba(255,255,255,.8); }
+  .names-grid input.team-in.r { background: #e8414b; } .names-grid input.team-in.b { background: #1fa4dc; }
+  /* ----- Online ----- */
+  .btn.blue { background: #1fa4dc; box-shadow: 0 4px 0 #11739e; }
+  .btn.blue:active { box-shadow: 0 1px 0 #11739e; }
+  .txt {
+    width: 100%; padding: 12px; border-radius: 12px; border: 2px solid #dfe6ef; background: #f4f7fb;
+    font: 900 18px "Trebuchet MS", sans-serif; text-align: center; color: #2a3b55;
+    user-select: text; -webkit-user-select: text; text-transform: uppercase;
+  }
+  .txt:focus { outline: none; border-color: #2a3b55; background: #fff; }
+  .txt.code { font-size: 26px; letter-spacing: 8px; }
+  .txt.small { font-size: 13px; text-transform: none; padding: 8px; font-weight: 700; }
+  .row { display: flex; gap: 8px; align-items: stretch; }
+  .row .btn { margin-top: 0; width: auto; padding: 0 18px; }
+  .status { min-height: 18px; font-size: 13px; font-weight: 800; color: #e8414b; margin-top: 10px; }
+  .status.ok { color: #3cc46a; }
+  details { margin-top: 12px; font-size: 12px; color: #8a97ab; text-align: left; }
+  details summary { cursor: pointer; font-weight: 800; letter-spacing: 1px; }
+  details .txt { margin-top: 6px; }
+  .roomcode { font-size: 40px; font-weight: 900; letter-spacing: 10px; color: #2a3b55; margin: 2px 0 0; }
+  .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .seats .team-h { font-size: 13px; font-weight: 900; letter-spacing: 1.5px; }
+  .seat {
+    display: block; width: 100%; margin-top: 6px; padding: 9px 6px; border-radius: 12px; cursor: pointer;
+    border: 2px dashed #c9d3e0; background: #f4f7fb; font-family: inherit; color: #8a97ab; min-height: 62px;
+  }
+  .seat .role { display: block; font-size: 10px; font-weight: 800; letter-spacing: 1px; opacity: .85; }
+  .seat .who { display: block; font-size: 16px; font-weight: 900; margin-top: 3px; word-break: break-all; }
+  .seat.taken { border-style: solid; color: #fff; }
+  .seat.r.taken { background: #e8414b; border-color: #b5262f; } .seat.b.taken { background: #1fa4dc; border-color: #11739e; }
+  .seat.me { box-shadow: 0 0 0 3px #ffe14d; }
+  .seat.off .who::after { content: ' (offline)'; font-size: 10px; }
+  #chatBtn {
+    position: absolute; display: none; z-index: 5; width: 44px; height: 44px; border-radius: 50%;
+    border: none; background: #fff; font-size: 20px; box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer;
+  }
+  #passBtn {
+    position: absolute; display: none; z-index: 5; max-width: 190px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    padding: 11px 16px; border: none; border-radius: 22px;
+    background: #ffe14d; color: #2a3b55; font: 900 14px "Trebuchet MS", sans-serif; letter-spacing: .5px;
+    box-shadow: 0 3px 0 rgba(0,0,0,.25); cursor: pointer;
+  }
+  #passBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  #chatPanel {
+    position: absolute; display: none; z-index: 6; flex-wrap: wrap; gap: 6px; max-width: 260px;
+    background: rgba(20,30,45,.92); padding: 8px; border-radius: 14px;
+  }
+  #chatPanel.show { display: flex; }
+  #chatPanel button {
+    border: none; border-radius: 16px; padding: 8px 11px; background: #fff; color: #2a3b55;
+    font: 800 13px "Trebuchet MS", sans-serif; cursor: pointer;
+  }
+  #chatFeed { position: fixed; left: 0; right: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+  #chatFeed div {
+    background: rgba(20,30,45,.85); color: #fff; padding: 5px 12px; border-radius: 14px;
+    font: 800 12px "Trebuchet MS", sans-serif; transition: opacity .4s;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <button id="pauseBtn" aria-label="Pause">❚❚</button>
+  <button id="skipBtn" aria-label="Skip replay">SKIP ⏭</button>
+  <button id="chatBtn" aria-label="Quick chat">💬</button>
+  <button id="passBtn" aria-label="Pass the turn to your teammate">PASS ↪</button>
+  <div id="chatPanel"></div>
+</div>
+<div id="chatFeed"></div>
+
+<!-- Menu -->
+<div class="overlay show" id="menu">
+  <div class="card">
+    <h1><span class="r">FLICK</span> <span class="b">FOOTBALL</span></h1>
+    <div class="demo"><div class="disc r">★</div><div class="disc b">★</div></div>
+    <p>2 players, 1 phone. Drag back from one of your discs, aim, and let go to shoot. Then pass the phone!</p>
+    <div class="label">GOALS TO WIN</div>
+    <div class="seg" id="goalSeg">
+      <button data-v="1">1</button><button data-v="3" class="on">3</button><button data-v="5">5</button>
+    </div>
+    <div class="label">MATCH TIME (DRAW = PENALTIES)</div>
+    <div class="seg" id="clockSeg">
+      <button data-v="0">Off</button><button data-v="3">3m</button><button data-v="5" class="on">5m</button><button data-v="10">10m</button>
+    </div>
+    <div class="label">TURN TIMER</div>
+    <div class="seg" id="timerSeg">
+      <button data-v="0">Off</button><button data-v="15">15s</button><button data-v="30" class="on">30s</button>
+    </div>
+    <button class="btn" id="playBtn">PLAY (1 PHONE)</button>
+    <button class="btn blue" id="onlineBtn">🌐 PLAY ONLINE</button>
+    <button class="btn alt" id="namesBtn">✎ PLAYER NAMES</button>
+  </div>
+</div>
+
+<!-- Online: create / join a room -->
+<div class="overlay" id="online">
+  <div class="card">
+    <h2 style="color:#2a3b55">PLAY ONLINE</h2>
+    <p style="margin:4px 0 6px">Up to 4 players: 2 vs 2 or 1 vs 1, each on their own phone.</p>
+    <div class="label">YOUR NAME</div>
+    <input class="txt" id="myName" maxlength="10" placeholder="NAME" autocomplete="off">
+    <button class="btn" id="createBtn">CREATE ROOM</button>
+    <div class="label">OR JOIN A FRIEND'S ROOM</div>
+    <div class="row">
+      <input class="txt code" id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off">
+      <button class="btn blue" id="joinBtn">JOIN</button>
+    </div>
+    <div class="status" id="onlineStatus"></div>
+    <details>
+      <summary>SERVER</summary>
+      <input class="txt small" id="serverUrl" autocomplete="off" spellcheck="false">
+    </details>
+    <button class="btn alt" id="onlineBack">BACK</button>
+  </div>
+</div>
+
+<!-- Online: room lobby -->
+<div class="overlay" id="lobby">
+  <div class="card names-card">
+    <div class="label" style="margin-top:0">ROOM CODE</div>
+    <div class="roomcode" id="roomCode">----</div>
+    <p style="margin:4px 0 8px">Friends tap <b>PLAY ONLINE</b>, type this code and tap <b>JOIN</b>. Tap a seat to move.</p>
+    <div class="seats">
+      <div><div class="team-h" style="color:#e8414b">RED</div><button class="seat r" data-seat="0"></button><button class="seat r" data-seat="1"></button></div>
+      <div><div class="team-h" style="color:#1fa4dc">BLUE</div><button class="seat b" data-seat="2"></button><button class="seat b" data-seat="3"></button></div>
+    </div>
+    <p id="lobbyInfo" style="margin:12px 0 0;font-size:12px"></p>
+    <button class="btn" id="startBtn">START MATCH</button>
+    <div class="status ok" id="lobbyWait" style="color:#5b6b82"></div>
+    <div class="status" id="lobbyStatus"></div>
+    <button class="btn alt" id="leaveBtn">LEAVE ROOM</button>
+  </div>
+</div>
+
+<!-- Names -->
+<div class="overlay" id="names">
+  <div class="card names-card">
+    <h2 style="color:#2a3b55">PLAYER NAMES</h2>
+    <p style="margin:4px 0 12px">Names show on the coins (short names read best). Leave blank for a star.</p>
+    <div class="names-grid">
+      <div>
+        <input class="team-in r" id="team0" maxlength="8" placeholder="RED">
+        <div id="names0"></div>
+      </div>
+      <div>
+        <input class="team-in b" id="team1" maxlength="8" placeholder="BLUE">
+        <div id="names1"></div>
+      </div>
+    </div>
+    <button class="btn" id="namesDone">SAVE</button>
+    <button class="btn alt" id="namesClear">RESET TO DEFAULT</button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div class="overlay" id="pause">
+  <div class="card">
+    <h2 style="color:#2a3b55">PAUSED</h2>
+    <button class="btn" id="resumeBtn">RESUME</button>
+    <button class="btn alt" id="restartBtn">RESTART</button>
+    <button class="btn alt" id="menuBtn">MAIN MENU</button>
+  </div>
+</div>
+
+<!-- Game over -->
+<div class="overlay" id="over">
+  <div class="card">
+    <h2 id="winText">RED WINS!</h2>
+    <p id="finalScore" style="font-size:22px;font-weight:900;color:#2a3b55">3 - 1</p>
+    <div id="statsBox"></div>
+    <button class="btn" id="rematchBtn">REMATCH</button>
+    <button class="btn blue" id="lobbyBtn" style="display:none">BACK TO LOBBY</button>
+    <button class="btn alt" id="menuBtn2">MAIN MENU</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------- Layout (logical units) ----------
+const W = 360, H = 740;
+const L = 16, R = 344, T = 108, B = 680;    // field bounds
+const CX = (L + R) / 2, CY = (T + B) / 2;
+const GW = 150, GD = 44;                    // goal width / depth
+const GX1 = CX - GW / 2, GX2 = CX + GW / 2;
+
+// ---------- Physics tuning ----------
+const PIECE_R = 18, BALL_R = 8; 
+const PIECE_M = 3, BALL_M = 1.4;
+const PIECE_FRICTION = 0.97, BALL_FRICTION = 0.972;    // velocity kept per frame
+const PIECE_ROLL = 0.03, BALL_ROLL = 0.028;            // constant grass resistance per frame
+const E_BODY = 0.7, E_WALL = 0.55;
+const MAX_DRAG = 140, MAX_SPEED = 18;        // speed in units per 1/60s
+const POWER_CURVE = 1.25;                   // >1 = finer control on soft shots
+const SUBSTEPS = 10;
+const STOP_EPS = 0.06;
+
+const TEAM = [
+  { name: 'RED',  main: '#e8414b', dark: '#b5262f', light: '#ff8a8f', net: '#f2b8bb' },
+  { name: 'BLUE', main: '#1fa4dc', dark: '#11739e', light: '#7fd3f5', net: '#b4def0' },
+];
+
+// Wall segments [x1,y1,x2,y2, pieceOnly]
+const SEGS = [
+  [L, T, L, B], [R, T, R, B],
+  [L, T, GX1, T], [GX2, T, R, T],
+  [L, B, GX1, B], [GX2, B, R, B],
+  [GX1, T, GX1, T - GD], [GX1, T - GD, GX2, T - GD], [GX2, T - GD, GX2, T],
+  [GX1, B, GX1, B + GD], [GX1, B + GD, GX2, B + GD], [GX2, B + GD, GX2, B],
+  // (goal mouths are open: coins can go into the goals and come back out)
+];
+
+// ---------- Canvas ----------
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const pauseBtn = document.getElementById('pauseBtn');
+const skipBtn = document.getElementById('skipBtn');
+let scale = 1, dpr = 1;
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+  canvas.style.width = W * scale + 'px';
+  canvas.style.height = H * scale + 'px';
+  canvas.width = Math.round(W * scale * dpr);
+  canvas.height = Math.round(H * scale * dpr);
+  const rect = canvas.getBoundingClientRect();
+  pauseBtn.style.left = rect.left + 14 * scale + 'px';
+  pauseBtn.style.top = rect.top + 8 * scale + 'px';
+  pauseBtn.style.transform = `scale(${Math.min(1, scale * 1.1)})`;
+  pauseBtn.style.transformOrigin = 'top left';
+  // Skip-replay button: bottom-right corner, beside the bottom goal
+  skipBtn.style.right = (window.innerWidth - rect.right) + 10 * scale + 'px';
+  skipBtn.style.bottom = (window.innerHeight - rect.bottom) + 8 * scale + 'px';
+  skipBtn.style.transform = `scale(${Math.min(1.1, scale * 1.1)})`;
+  skipBtn.style.transformOrigin = 'bottom right';
+  // Quick chat: bottom-left corner, chat messages just under the scoreboard
+  const cb = document.getElementById('chatBtn'), cp = document.getElementById('chatPanel'), cf = document.getElementById('chatFeed');
+  cb.style.left = rect.left + 10 * scale + 'px';
+  cb.style.bottom = (window.innerHeight - rect.bottom) + 8 * scale + 'px';
+  cp.style.left = rect.left + 10 * scale + 'px';
+  cp.style.bottom = (window.innerHeight - rect.bottom) + 8 * scale + 54 + 'px';
+  cf.style.top = rect.top + 60 * scale + 'px';
+  // Pass-the-turn button: bottom-right corner (same spot as SKIP, they never show together)
+  const pb = document.getElementById('passBtn');
+  pb.style.right = (window.innerWidth - rect.right) + 10 * scale + 'px';
+  pb.style.bottom = (window.innerHeight - rect.bottom) + 10 * scale + 'px';
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- Sound ----------
+let actx = null;
+function audio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (actx && actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(freq, dur, type = 'sine', vol = 0.2, endFreq = null, delay = 0) {
+  const a = actx; if (!a) return;
+  const t0 = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(a.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+// Stadium crowd: filtered noise that swells, roars with a little wobble, then fades
+let noiseBuf = null;
+function ensureNoise(a) {
+  if (noiseBuf) return;
+  noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function crowdRoar(dur) {
+  const a = actx; if (!a) return;
+  ensureNoise(a);
+  const t0 = a.currentTime;
+  const src = a.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.6;
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.35);
+  g.gain.setValueAtTime(0.5, t0 + dur * 0.45);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  // wobble = many voices cheering
+  const lfo = a.createOscillator(), lg = a.createGain();
+  lfo.frequency.value = 5.5; lg.gain.value = 0.12;
+  lfo.connect(lg).connect(g.gain);
+  bp.frequency.setValueAtTime(700, t0);
+  bp.frequency.linearRampToValueAtTime(1300, t0 + 0.5);
+  bp.frequency.linearRampToValueAtTime(900, t0 + dur);
+  src.connect(bp).connect(lp).connect(g).connect(a.destination);
+  src.start(t0); lfo.start(t0);
+  src.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
+}
+// One hand-clap from the crowd: a short burst of filtered noise
+function clap(delay, vol = 0.32) {
+  const a = actx; if (!a) return;
+  ensureNoise(a);
+  const t0 = a.currentTime + delay;
+  const src = a.createBufferSource(); src.buffer = noiseBuf;
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.9;
+  const g = a.createGain();
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+  src.connect(bp).connect(g).connect(a.destination);
+  src.start(t0, Math.random()); src.stop(t0 + 0.1);
+}
+// Crowd singing a note: a few detuned voices through a soft "oh" filter
+function crowdVoice(freq, delay, len) {
+  const a = actx; if (!a) return;
+  const t0 = a.currentTime + delay;
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 850; lp.Q.value = 2;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(0.05, t0 + 0.07);
+  g.gain.setValueAtTime(0.05, t0 + len * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+  lp.connect(g).connect(a.destination);
+  for (const k of [1, 1.006, 0.994, 0.5]) {
+    const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq * k;
+    o.connect(lp); o.start(t0); o.stop(t0 + len + 0.05);
+  }
+}
+// Stadium air horn: a slightly detuned brassy chord
+function airHorn(delay, len = 0.3) {
+  [233, 294, 349].forEach((f, i) => {
+    tone(f, len, 'sawtooth', 0.07, null, delay);
+    tone(f * 1.01, len, 'sawtooth', 0.05, null, delay + 0.005 * i);
+  });
+}
+let lastHitSound = 0;
+const sfx = {
+  shoot: p => tone(180 + p * 120, 0.12, 'triangle', 0.35, 60),
+  hit: v => {
+    const now = performance.now(); if (now - lastHitSound < 40) return; lastHitSound = now;
+    tone(420 + v * 30, 0.05, 'square', Math.min(0.12, 0.02 + v * 0.008), 200);
+  },
+  wall: v => {
+    const now = performance.now(); if (now - lastHitSound < 40) return; lastHitSound = now;
+    tone(140, 0.06, 'sine', Math.min(0.2, 0.03 + v * 0.012), 90);
+  },
+  // Crowd chant for the last 30 seconds: "clap clap  clap-clap-clap" + "oh-oh-OH"
+  chant: () => {
+    [0, 0.32, 0.8, 0.96, 1.12].forEach(t => clap(t));
+    crowdVoice(330, 1.35, 0.35); crowdVoice(392, 1.7, 0.35); crowdVoice(440, 2.05, 0.5);
+  },
+  // Replay "rewind" whoosh
+  whoosh: () => tone(900, 0.35, 'sine', 0.08, 200),
+  // Referee whistle (used for full time / penalties intro)
+  whistle: () => { tone(2000, 0.18, 'sine', 0.18); tone(2000, 0.5, 'sine', 0.18, 1700, 0.25); },
+  // Goal celebration: crowd roar + air horn blasts + victory fanfare
+  goal: () => {
+    crowdRoar(3.2);
+    airHorn(0.05); airHorn(0.45); airHorn(0.85, 0.7);
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.16, null, 0.25 + i * 0.12));
+    tone(1047, 0.6, 'triangle', 0.16, null, 0.75);
+    tone(1319, 0.6, 'triangle', 0.12, null, 0.75);
+  },
+  turn: () => tone(880, 0.07, 'sine', 0.08),
+  tick: () => tone(1200, 0.04, 'square', 0.05),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.2, null, i * 0.15)),
+};
+// Online host: every sound it plays is also sent to the other phones
+for (const k of Object.keys(sfx)) {
+  const play = sfx[k];
+  sfx[k] = (...a) => { netEv(['s', k, a.map(v => typeof v === 'number' ? Math.round(v * 100) / 100 : v)]); play(...a); };
+}
+
+// ---------- Game state ----------
+const settings = { goalsToWin: 3, turnTime: 30, matchMins: 5 };
+const POS_LABELS = ['GK', 'P1', 'P2', 'P3', 'P4'];
+const DEFAULT_NAMES = {
+  teams: ['', ''],
+  players: [
+    ['Ravi', 'Vaishu', 'Venkat', 'Navin', 'Vishwa'],          // red: GK first
+    ['Gobal', 'Ragu', 'Ajitha', 'Siga', 'Vignesh'],        // blue: GK first
+  ],
+};
+const cloneNames = n => JSON.parse(JSON.stringify(n));
+let names = cloneNames(DEFAULT_NAMES);
+try { const s = JSON.parse(localStorage.getItem('ff_names')); if (s && s.teams && s.players) names = s; } catch (_) {}
+const teamName = t => (names.teams[t] || TEAM[t].name).toUpperCase();
+let pieces = [], ball = null, bodies = [];
+let score = [0, 0];
+let turn = 0;               // 0 = red (bottom), 1 = blue (top)
+let state = 'menu';         // menu | aim | moving | goal | over
+let paused = false;
+let aim = null;             // {piece, x, y, id}
+let turnTimer = 0, lastTickSec = 0;
+let goalTimer = 0, goalTeam = 0;
+let bannerTimer = 0;
+let time = 0;
+let moveTime = 0;
+
+// ---------- Online state ----------
+// Seats: 0 = Red DEF, 1 = Red ATT, 2 = Blue DEF, 3 = Blue ATT  (team = seat >> 1)
+// The room host's phone runs the match; other phones draw the host's snapshots
+// and send their flicks to the host.
+const net = {
+  on: false,          // in an online room (lobby or match)
+  inMatch: false,     // an online match is running
+  role: null,         // 'host' | 'client'
+  ws: null, code: '', mySeat: -1, roster: null, url: '',
+  cid: (() => {       // id for this tab/phone, so a dropped connection can re-join its seat
+    let c = null;
+    try { c = sessionStorage.getItem('ff_cid'); } catch (_) {}
+    if (!c) { c = Math.random().toString(36).slice(2) + Date.now().toString(36); try { sessionStorage.setItem('ff_cid', c); } catch (_) {} }
+    return c;
+  })(),
+};
+const myTeam = () => net.mySeat >> 1;
+const SEAT_ROLE = ['PLAYER 1', 'PLAYER 2'];
+let activeSeat = -1;          // seat whose turn it is (online)
+let teamLast = [-1, -1];      // seat that played last for each team (players alternate)
+let passUsed = false;         // this turn was already passed to the teammate (only once per turn)
+let netEvents = [];           // sounds/effects the host sends to the other phones
+const netEv = e => { if (net.role === 'host' && net.inMatch) netEvents.push(e); };
+const seatPlayer = s => net.roster && net.roster.players.find(p => p.seat === s);
+const seatName = s => { const p = seatPlayer(s); return p ? p.name.toUpperCase() : '?'; };
+// Online seats that are present on team t
+const teamSeats = t => net.roster ? net.roster.players.filter(p => p.online && (p.seat >> 1) === t).map(p => p.seat).sort() : [];
+function nextSeat(t) {
+  const seats = teamSeats(t);
+  if (!seats.length) return -1;
+  return seats.find(s => s !== teamLast[t]) ?? seats[0];
+}
+// Can this phone flick this disc right now? Online: any disc of my team, on my turn.
+function canControl(pc) {
+  if (!net.inMatch) return pc.team === turn;
+  return pc.team === turn && activeSeat === net.mySeat && !pendingShot;
+}
+// The teammate who could take this turn instead (online, connected), or null
+function teammateOf(seat) {
+  const s = teamSeats(seat >> 1).find(x => x !== seat);
+  return s == null ? null : s;
+}
+// "Pass" the turn: instead of flicking, hand this turn to the teammate (once per turn)
+function passTurn(seat) {
+  if (!net.inMatch || state !== 'aim' || passUsed || seat !== activeSeat) return;
+  const mate = teammateOf(seat);
+  if (mate == null) return;
+  if (aim) { aim = null; netSend({ t: 'aim', i: -1 }); }
+  activeSeat = mate;
+  teamLast[turn] = mate;          // so the passer is up next time this team plays
+  passUsed = true;
+  selected = null;
+  turnTimer = mode === 'shootout' ? PEN_TIME : settings.turnTime;
+  lastTickSec = Math.ceil(turnTimer);
+  bannerTimer = 1.4;
+  sfx.turn();
+  say(`${seatName(seat)} passes the turn to ${seatName(mate)}`, turn, 2.6);
+}
+let pendingShot = false, pendingShotAt = 0;
+
+function makeBody(x, y, r, m, team) {
+  return { x, y, vx: 0, vy: 0, r, m, team, rot: 0, homeX: x, homeY: y };
+}
+
+// Outfield formations: [x, distance from own goal line]. Keeper is always at 42.
+// Each one is tuned so the goal is (almost) fully covered at kick-off: from the
+// centre spot and other shooting spots, at most ~10% of the goal mouth is open.
+const FORMATIONS = [
+  { name: '4 LINE',  pos: [[70, 150], [140, 130], [220, 130], [290, 150]] },
+  { name: '2-2 BOX', pos: [[135, 105], [225, 105], [110, 200], [250, 200]] },
+  { name: 'DIAMOND', pos: [[180, 160], [130, 100], [230, 100], [180, 230]] },
+  { name: '3-1',     pos: [[120, 115], [180, 140], [240, 115], [180, 225]] },
+  { name: '2-1-1',   pos: [[135, 100], [225, 100], [180, 165], [180, 230]] },
+  { name: 'WALL',    pos: [[110, 95], [160, 110], [200, 110], [250, 95]] },
+  { name: 'ARROW',   pos: [[150, 112], [210, 112], [100, 175], [260, 175]] },
+];
+let formation = [0, 0];      // current formation index per team
+let formationTimer = 0;      // how long to show the formation names
+
+function newFormations() {
+  for (let t = 0; t < 2; t++) {
+    let f;
+    do { f = Math.floor(Math.random() * FORMATIONS.length); } while (f === formation[t]);
+    formation[t] = f;
+  }
+}
+
+function setupPositions() {
+  pieces = [];
+  // Red (bottom) then blue (top, mirrored). Keeper first, then 4 outfield.
+  for (let t = 0; t < 2; t++) {
+    const y = d => t === 0 ? B - d : T + d;
+    const x = px => t === 0 ? px : W - px;
+    pieces.push(makeBody(CX, y(42), PIECE_R, PIECE_M, t));
+    FORMATIONS[formation[t]].pos.forEach(([px, d]) => pieces.push(makeBody(x(px), y(d), PIECE_R, PIECE_M, t)));
+  }
+  pieces.forEach((p, i) => { p.idx = i % 5; });   // 0 = keeper, 1-4 = outfield
+  ball = makeBody(CX, CY, BALL_R, BALL_M, -1);
+  bodies = [...pieces, ball];
+  lastTouch = null;
+}
+
+// ---------- Goal scorer + celebration ----------
+let lastTouch = null;        // coin that last touched the ball
+let scorer = null;           // {name, own, team} for the goal banner
+let confetti = [];
+
+function playerName(p) {
+  const n = (names.players[p.team][p.idx] || '').trim().toUpperCase();
+  return n || (p.idx === 0 ? teamName(p.team) + ' KEEPER' : teamName(p.team) + ' #' + p.idx);
+}
+
+function burstConfetti(team, top) {
+  netEv(['c', team, top]);
+  const cols = [TEAM[team].main, TEAM[team].light, '#ffffff', '#ffe14d'];
+  const y0 = top ? T : B;
+  for (let i = 0; i < 90; i++) {
+    const a = (top ? Math.PI / 2 : -Math.PI / 2) + (Math.random() - 0.5) * 2.2;
+    const sp = 3 + Math.random() * 6;
+    confetti.push({
+      x: CX + (Math.random() - 0.5) * GW, y: y0,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+      w: 3 + Math.random() * 4, h: 2 + Math.random() * 3,
+      c: cols[i % cols.length], life: 1.6 + Math.random() * 0.8,
+    });
+  }
+}
+
+function updateConfetti(dt) {
+  for (const p of confetti) {
+    p.x += p.vx; p.y += p.vy; p.vx *= 0.97; p.vy *= 0.97;
+    p.rot += p.vr; p.life -= dt;
+  }
+  confetti = confetti.filter(p => p.life > 0);
+}
+
+function drawConfetti() {
+  for (const p of confetti) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, p.life * 2);
+    ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.restore();
+  }
+}
+
+// ---------- Match clock + penalty shootout ----------
+let mode = 'match';          // 'match' | 'shootout'
+let clock = 0;               // seconds left in normal time (0 = no clock)
+let timeUp = false;
+let pens = [[], []];         // true = scored, false = missed, per team
+let penShooter = 0;          // team taking the current kick
+let keeper = null;           // the moving goalkeeper during penalties
+let keeperPhase = 0;
+let msg = null;              // {text, sub, color, t, dur, after}
+const PEN_TIME = 10;         // seconds to take a penalty
+const PEN_KICKS = 5;
+
+function flash(text, color, dur, after, sub = '') { msg = { text, sub, color, t: dur, dur, after }; }
+
+function resolveTimeUp() {
+  if (score[0] !== score[1]) return endMatch(score[0] > score[1] ? 0 : 1);
+  startShootout();
+}
+
+function startShootout() {
+  mode = 'shootout';
+  pens = [[], []];
+  penShooter = 0;
+  aim = null;
+  state = 'intro';
+  pieces = []; ball = null; bodies = [];
+  sfx.whistle();
+  flash('PENALTIES!', '#ffe14d', 2.4, setupPenalty, 'Beat the moving keeper');
+}
+
+function setupPenalty() {
+  const s = penShooter, top = s === 0;              // red shoots at the top goal, blue at the bottom
+  const round = Math.min(pens[0].length, pens[1].length);
+  const goalY = top ? T : B, dir = top ? 1 : -1;    // dir points from goal into the field
+  // Difficult: the ball spot and the shooter's angle are random every kick
+  const spotX = CX + (Math.random() * 2 - 1) * 70;
+  const spotY = goalY + dir * (115 + Math.random() * 45);
+  const ang = (Math.random() * 2 - 1) * 0.75;       // up to ~43 degrees off straight
+  const sx = spotX + Math.sin(ang) * 46, sy = spotY + dir * Math.cos(ang) * 46;
+  const shooter = makeBody(sx, sy, PIECE_R, PIECE_M, s);
+  shooter.idx = 1 + (pens[s].length % 4);           // rotate through outfield players
+  if (net.inMatch) { activeSeat = nextSeat(s); teamLast[s] = activeSeat; passUsed = false; }
+  keeper = makeBody(CX, goalY + dir * 24, PIECE_R, PIECE_M, 1 - s);
+  keeper.idx = 0; keeper.fixed = true;
+  keeper.speed = 2.4 + round * 0.35 + Math.random() * 0.4;   // gets faster every round
+  keeperPhase = Math.random() * Math.PI * 2;
+  keeperTouched = false;
+  pieces = [shooter, keeper];
+  ball = makeBody(spotX, spotY, BALL_R, BALL_M, -1);
+  bodies = [shooter, keeper, ball];
+  turn = s;
+  state = 'aim';
+  turnTimer = PEN_TIME;
+  lastTickSec = PEN_TIME;
+  bannerTimer = 1.4;
+  sfx.turn();
+}
+
+function moveKeeper(dt) {
+  if (!keeper) return;
+  keeperPhase += keeper.speed * dt;
+  const amp = GW / 2 - 6;
+  // mix of two waves so the movement is hard to predict
+  // Only set where the keeper WANTS to be; physicsStep moves it there in small
+  // sub-steps so it can't jump through the ball or crush it into a post.
+  keeper.targetX = CX + amp * (0.75 * Math.sin(keeperPhase) + 0.25 * Math.sin(keeperPhase * 2.3 + 1));
+}
+const KEEPER_STEP = 1.0;     // max keeper movement per physics sub-step
+
+let keeperTouched = false;
+function penaltyResult(scored, why) {
+  pens[penShooter].push(scored);
+  state = 'result';
+  if (scored) { sfx.goal(); burstConfetti(penShooter, penShooter === 0); if (navigator.vibrate) navigator.vibrate([80, 60, 160]); }
+  else sfx.wall(6);
+  const text = scored ? 'GOAL!' : (why || (keeperTouched ? 'SAVED!' : 'MISSED!'));
+  const who = scored ? playerName(pieces[0]) + ' SCORES!'
+            : keeperTouched && !why ? 'SAVED BY ' + playerName(keeper) : playerName(pieces[0]);
+  flash(text, scored ? TEAM[penShooter].main : '#ffffff', 1.9, nextPenalty, who);
+}
+
+function shootoutWinner() {
+  const g = pens.map(p => p.filter(Boolean).length), n = pens.map(p => p.length);
+  if (n[0] <= PEN_KICKS && n[1] <= PEN_KICKS) {
+    if (g[0] + (PEN_KICKS - n[0]) < g[1]) return 1;   // red can't catch up
+    if (g[1] + (PEN_KICKS - n[1]) < g[0]) return 0;   // blue can't catch up
+    return -1;
+  }
+  if (n[0] === n[1] && g[0] !== g[1]) return g[0] > g[1] ? 0 : 1;   // sudden death
+  return -1;
+}
+
+function nextPenalty() {
+  const w = shootoutWinner();
+  if (w >= 0) return endMatch(w);
+  penShooter = 1 - penShooter;
+  setupPenalty();
+}
+
+// ---------- Match stats, commentary, goal replays ----------
+let stats = null;
+function resetStats() { stats = { shots: [0, 0], onTarget: [0, 0], saves: [0, 0], scorers: {} }; }
+let shotInfo = { onTarget: false, saved: false, post: false, fromD: 0 };
+let chantTimer = 0, saidClock = {};
+let comment = null;            // {text, team, t, dur} – the commentator line on screen
+let goalLine = '';             // commentator line shown under GOAL!
+let nextKickoffLine = '';      // line said at the next kick-off (lead / equaliser)
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function say(text, team = turn, dur = 2.8) { comment = { text, team, t: dur, dur }; }
+
+const LINES = {
+  goal:   n => pick([`What a strike from ${n}!`, `${n} finds the back of the net!`, `${n} makes no mistake!`, `${n} buries it!`, `Unstoppable from ${n}!`]),
+  long:   n => pick([`From long range! What a hit from ${n}!`, `${n} from distance! Incredible!`]),
+  own:    n => pick([`Oh no! ${n} puts it into their own net!`, `Disaster for ${n}, an own goal!`]),
+  save:   n => pick([`${n} with the save!`, `Great stop by ${n}!`, `${n} keeps it out!`, `What a save from ${n}!`]),
+  post:   () => pick(['Off the post!', 'Rattles the woodwork!', 'So close! Off the post!']),
+  level:  () => pick(["It's all square!", 'Level again! Game on!']),
+  lead:   t => `${teamName(t)} take the lead!`,
+  extend: t => pick([`${teamName(t)} extend their lead!`, `${teamName(t)} are pulling away!`]),
+  kick:   t => `Kick-off! ${teamName(t)} get us started.`,
+};
+
+function markOnTarget() {
+  if (mode !== 'match' || shotInfo.onTarget) return;
+  shotInfo.onTarget = true; stats.onTarget[turn]++;
+}
+// Ball touched by a coin during a shot (called from collideBodies)
+function onBallTouch(p, ballVy) {
+  if (mode !== 'match' || state !== 'moving' || shotInfo.saved) return;
+  // keeper of the defending team stopping a ball that was heading at their goal
+  const towardOwnGoal = p.team === 0 ? ballVy > 1.5 : ballVy < -1.5;
+  if (p.idx === 0 && p.team !== turn && towardOwnGoal) {
+    shotInfo.saved = true; stats.saves[p.team]++; markOnTarget();
+    say(LINES.save(playerName(p)), p.team);
+  }
+}
+// Ball hit a post (called from collideSeg)
+function onPostHit(speed) {
+  if (mode !== 'match' || state !== 'moving' || shotInfo.post || speed < 2) return;
+  shotInfo.post = true;
+  say(LINES.post(), turn);
+}
+
+// --- Replay: record every body position during a shot, play the end of it back slowly
+let replayBuf = [], replay = null;
+const REPLAY_FRAMES = 200, REPLAY_SPEED = 0.4;
+function recordFrame() {
+  replayBuf.push(bodies.map(b => [b.x, b.y, b.rot]));
+  if (replayBuf.length > 900) replayBuf.shift();
+}
+function startReplay() {
+  const frames = replayBuf.slice(-REPLAY_FRAMES);
+  if (frames.length < 10) return afterGoal();
+  replay = { frames, pos: 0 };
+  state = 'replay';
+  sfx.whoosh();
+}
+function updateReplay() {
+  replay.pos += REPLAY_SPEED;
+  const f = replay.frames[Math.min(replay.frames.length - 1, Math.floor(replay.pos))];
+  bodies.forEach((b, i) => { b.x = f[i][0]; b.y = f[i][1]; b.rot = f[i][2]; });
+  if (replay.pos >= replay.frames.length + 20) endReplay();   // hold the last frame a moment
+}
+function endReplay() { if (state !== 'replay') return; replay = null; afterGoal(); }
+
+function afterGoal() {
+  if (score[goalTeam] >= settings.goalsToWin) return endMatch(goalTeam);
+  if (timeUp) return finishTime();
+  newFormations();
+  formationTimer = 2.2;
+  setupPositions();
+  startTurn(1 - goalTeam);   // team that conceded kicks off
+  if (nextKickoffLine) { say(nextKickoffLine, goalTeam, 3); nextKickoffLine = ''; }
+}
+
+function onGoal(g) {
+  const own = !!(lastTouch && lastTouch.team !== g);
+  const name = lastTouch ? playerName(lastTouch) : teamName(g);
+  if (!own) {
+    markOnTarget();
+    const key = g + '|' + name;
+    stats.scorers[key] = (stats.scorers[key] || 0) + 1;
+  }
+  goalLine = own ? LINES.own(name) : shotInfo.fromD > 330 ? LINES.long(name) : LINES.goal(name);
+  const diff = score[g] - score[1 - g];
+  nextKickoffLine = diff === 0 ? LINES.level() : diff === 1 ? LINES.lead(g) : diff > 1 ? LINES.extend(g) : '';
+}
+
+function startMatch() {
+  resetStats();
+  comment = null; replay = null; replayBuf = [];
+  chantTimer = 0; saidClock = {};
+  score = [0, 0];
+  turn = 0;
+  formation = [0, 0];
+  formationTimer = 0;
+  mode = 'match';
+  clock = settings.matchMins * 60;
+  timeUp = false;
+  keeper = null;
+  msg = null;
+  pens = [[], []];
+  teamLast = [-1, -1]; passUsed = false;
+  setupPositions();
+  startTurn(0);
+  say(LINES.kick(0), 0, 3);
+  paused = false;
+  pauseBtn.style.display = 'flex';
+  hideAll();
+}
+
+let selected = null;          // coin chosen by tapping it (then drag anywhere to shoot)
+
+function startTurn(t) {
+  turn = t;
+  state = 'aim';
+  aim = null;
+  selected = null;
+  passUsed = false;
+  if (net.inMatch) {
+    activeSeat = nextSeat(t);     // teammates take turns: P1, then P2 next time
+    teamLast[t] = activeSeat;
+  }
+  turnTimer = settings.turnTime;
+  lastTickSec = Math.ceil(turnTimer);
+  bannerTimer = 1.4;
+  sfx.turn();
+}
+
+// ---------- Physics ----------
+function collideBodies(a, b) {
+  let dx = b.x - a.x, dy = b.y - a.y;
+  const minD = a.r + b.r;
+  let d2 = dx * dx + dy * dy;
+  if (d2 >= minD * minD) return;
+  let d = Math.sqrt(d2);
+  if (d < 1e-6) { dx = 1; dy = 0; d = 1; }
+  const nx = dx / d, ny = dy / d;
+  if (a === ball && b.team >= 0) { lastTouch = b; onBallTouch(b, ball.vy); }   // remember who touched the ball last
+  else if (b === ball && a.team >= 0) { lastTouch = a; onBallTouch(a, ball.vy); }
+  const overlap = minD - d;
+  const ia = a.fixed ? 0 : 1 / a.m, ib = b.fixed ? 0 : 1 / b.m;   // fixed = penalty keeper (immovable)
+  const im = ia + ib;
+  if (im === 0) return;
+  a.x -= nx * overlap * ia / im; a.y -= ny * overlap * ia / im;
+  b.x += nx * overlap * ib / im; b.y += ny * overlap * ib / im;
+  const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+  if (vn < 0) {
+    const j = -(1 + E_BODY) * vn / im;
+    a.vx -= j * nx * ia; a.vy -= j * ny * ia;
+    b.vx += j * nx * ib; b.vy += j * ny * ib;
+    if (-vn > 1) sfx.hit(-vn);
+    if ((a.fixed && b === ball) || (b.fixed && a === ball)) keeperTouched = true;
+  }
+}
+
+function collideSeg(o, s) {
+  if (s[4] && o === ball) return;
+  const x1 = s[0], y1 = s[1], x2 = s[2], y2 = s[3];
+  const dx = x2 - x1, dy = y2 - y1;
+  let t = ((o.x - x1) * dx + (o.y - y1) * dy) / (dx * dx + dy * dy);
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const px = x1 + dx * t, py = y1 + dy * t;
+  let nx = o.x - px, ny = o.y - py;
+  const d = Math.hypot(nx, ny);
+  if (d >= o.r || d < 1e-6) return;
+  nx /= d; ny /= d;
+  o.x = px + nx * o.r; o.y = py + ny * o.r;
+  const vn = o.vx * nx + o.vy * ny;
+  if (vn < 0) {
+    o.vx -= (1 + E_WALL) * vn * nx; o.vy -= (1 + E_WALL) * vn * ny;
+    if (-vn > 1) sfx.wall(-vn);
+    // a post = the goal-mouth corner where a goal side meets the goal line
+    if (o === ball && (t === 0 || t === 1) && (px === GX1 || px === GX2) && (py === T || py === B)) onPostHit(-vn);
+  }
+}
+
+function physicsStep() {
+  for (let s = 0; s < SUBSTEPS; s++) {
+    // Penalty keeper slides toward its target a little each sub-step
+    const k = keeper && keeper.fixed && keeper.targetX != null ? keeper : null;
+    let kPrev = 0;
+    if (k) {
+      kPrev = k.x;
+      const step = Math.max(-KEEPER_STEP, Math.min(KEEPER_STEP, k.targetX - k.x));
+      k.x += step;
+      k.vx = step * SUBSTEPS; k.vy = 0;          // per-frame velocity, used for bounces
+    }
+    for (const b of bodies) if (!b.fixed) { b.x += b.vx / SUBSTEPS; b.y += b.vy / SUBSTEPS; }
+    for (let i = 0; i < bodies.length; i++)
+      for (let j = i + 1; j < bodies.length; j++) collideBodies(bodies[i], bodies[j]);
+    for (const b of bodies) if (!b.fixed) for (const sg of SEGS) collideSeg(b, sg);
+    // Safety net at the post corners: nothing may sit behind the goal line outside the posts
+    for (const b of bodies) {
+      if (b.fixed || (b.x > GX1 && b.x < GX2)) continue;
+      if (b.y < T + b.r * 0.5 && b.y < T) { b.y = T + b.r; if (b.vy < 0) b.vy = -b.vy * E_WALL; }
+      if (b.y > B - b.r * 0.5 && b.y > B) { b.y = B - b.r; if (b.vy > 0) b.vy = -b.vy * E_WALL; }
+    }
+    // If the walls/posts pushed something back into the keeper, it is pinned:
+    // the keeper is blocked and stays where it was instead of squashing it through.
+    if (k) {
+      for (const b of bodies) {
+        if (b === k) continue;
+        if (Math.hypot(b.x - k.x, b.y - k.y) < b.r + k.r - 0.5) { k.x = kPrev; k.vx = 0; break; }
+      }
+    }
+  }
+  let moving = false;
+  for (const b of bodies) {
+    if (b.fixed) continue;
+    const isBall = b === ball;
+    const f = isBall ? BALL_FRICTION : PIECE_FRICTION;
+    b.vx *= f; b.vy *= f;
+    let sp = Math.hypot(b.vx, b.vy);
+    const roll = isBall ? BALL_ROLL : PIECE_ROLL;
+    if (sp <= roll || sp < STOP_EPS) { b.vx = 0; b.vy = 0; sp = 0; }
+    else { const k = (sp - roll) / sp; b.vx *= k; b.vy *= k; sp -= roll; moving = true; }
+    if (b === ball) b.rot += sp / BALL_R * (b.vx >= 0 ? 1 : -1);
+  }
+  return moving;
+}
+
+function checkGoal() {
+  if (ball.x > GX1 && ball.x < GX2) {
+    if (ball.y + ball.r < T) return 0;   // red scores in top goal
+    if (ball.y - ball.r > B) return 1;   // blue scores in bottom goal
+  }
+  return -1;
+}
+
+// Coins may roll into a goal, but one left standing inside it when the turn ends is
+// moved back onto the pitch in front of THAT goal (by side, whichever team it belongs to).
+function fixGoalCoins() {
+  for (const p of pieces) {
+    const inTop = p.y < T, inBottom = p.y > B;
+    if (!inTop && !inBottom) continue;
+    const dir = inTop ? 1 : -1, lineY = inTop ? T : B;
+    const startX = Math.max(GX1 + p.r, Math.min(GX2 - p.r, p.x));
+    // Just outside the goal box line in front of that goal
+    const spot = findFreeSpot(p, startX, lineY + dir * (BOX_D + p.r + 4), dir);
+    p.x = spot.x; p.y = spot.y; p.vx = 0; p.vy = 0;
+    p.popT = 0.6;                         // little "pop" ring so players see it moved
+    sfx.turn();
+  }
+}
+
+// Nearest spot to (x, y) on the pitch that doesn't overlap any other coin or the ball
+const BOX_W = 170, BOX_D = 66;   // goal box (white rectangle in front of each goal)
+function inGoalBox(x, y, r) {
+  return Math.abs(x - CX) < BOX_W / 2 + r && (y < T + BOX_D + r || y > B - BOX_D - r);
+}
+function findFreeSpot(self, x, y, dir) {
+  const ok = (cx, cy) => cx > L + self.r && cx < R - self.r && cy > T + self.r && cy < B - self.r &&
+    !inGoalBox(cx, cy, self.r) &&
+    bodies.every(o => o === self || Math.hypot(o.x - cx, o.y - cy) > o.r + self.r + 3);
+  for (let ring = 0; ring < 12; ring++) {
+    const steps = ring === 0 ? 1 : 10 + ring * 4;
+    for (let i = 0; i < steps; i++) {
+      const a = i / steps * Math.PI * 2;
+      const cx = x + Math.cos(a) * ring * 14, cy = y + dir * Math.abs(Math.sin(a)) * ring * 14;
+      if (ok(cx, cy)) return { x: cx, y: cy };
+    }
+  }
+  return { x, y };
+}
+
+// ---------- Update ----------
+const STEP = 1 / 60;
+let acc = 0, last = performance.now();
+
+function update(dt) {
+  time += dt;
+  if (bannerTimer > 0) bannerTimer -= dt;
+  if (formationTimer > 0) formationTimer -= dt;
+  if (confetti.length) updateConfetti(dt);
+  for (const p of pieces) if (p.popT > 0) p.popT -= dt;
+  if (msg) { msg.t -= dt; if (msg.t <= 0) { const f = msg.after; msg = null; if (f) f(); } }
+  if (comment) { comment.t -= dt; if (comment.t <= 0) comment = null; }
+  if (state === 'over' || state === 'intro') return;
+  if (mode === 'shootout') return updateShootout(dt);
+  if (state === 'replay') return updateReplay();
+
+  // Match clock runs only while someone is aiming or the ball is moving
+  if (clock > 0 && !timeUp && (state === 'aim' || state === 'moving')) {
+    const before = Math.ceil(clock);
+    clock -= dt;
+    if (Math.ceil(clock) !== before && clock <= 10 && clock > 0) sfx.tick();
+    // commentator on the clock, once each
+    for (const [s, line] of [[60, 'One minute to go!'], [30, 'The crowd is on its feet! 30 seconds left!'], [10, 'Ten seconds! Last chance!']]) {
+      if (clock <= s && !saidClock[s] && settings.matchMins * 60 > s) { saidClock[s] = true; say(line, turn, 3); }
+    }
+    // crowd chant in the last 30 seconds
+    if (clock <= 30) {
+      chantTimer -= dt;
+      if (chantTimer <= 0) { sfx.chant(); chantTimer = 2.6; }
+    }
+    if (clock <= 0) {
+      clock = 0; timeUp = true;
+      if (state === 'aim') { aim = null; return finishTime(); }   // else wait for the ball to stop
+    }
+  }
+
+  if (state === 'aim' && settings.turnTime > 0) {
+    turnTimer -= dt;
+    const sec = Math.ceil(turnTimer);
+    if (sec !== lastTickSec && sec <= 5 && sec > 0) sfx.tick();
+    lastTickSec = sec;
+    if (turnTimer <= 0) { aim = null; startTurn(1 - turn); }
+  }
+
+  if (state === 'moving' || state === 'goal') {
+    const moving = physicsStep();
+    if (state === 'moving' || goalTimer > 1.5) recordFrame();   // keep ~0.5s after the goal too
+    if (state === 'moving') {
+      moveTime += dt;
+      const g = checkGoal();
+      if (g >= 0) {
+        score[g]++;
+        goalTeam = g;
+        onGoal(g);
+        scorer = lastTouch
+          ? { name: playerName(lastTouch), own: lastTouch.team !== g }
+          : { name: teamName(g), own: false };
+        burstConfetti(g, g === 0);
+        state = 'goal';
+        goalTimer = 2.0;
+        sfx.goal();
+        if (navigator.vibrate) navigator.vibrate([80, 60, 160]);
+      } else if (!moving || moveTime > 15) {
+        for (const b of bodies) { b.vx = 0; b.vy = 0; }
+        fixGoalCoins();
+        if (timeUp) return finishTime();
+        startTurn(1 - turn);
+      }
+    }
+  }
+
+  if (state === 'goal') {
+    goalTimer -= dt;
+    if (goalTimer <= 0) startReplay();   // slow-motion replay, then kick-off / full time
+  }
+}
+
+function finishTime() {
+  state = 'intro';
+  aim = null;
+  sfx.whistle(); setTimeout(() => sfx.whistle(), 650); setTimeout(() => tone(2000, 0.9, 'sine', 0.18, 1600), 1300);
+  const draw = score[0] === score[1];
+  flash('FULL TIME', '#ffffff', 2.0, resolveTimeUp, draw ? `${score[0]} - ${score[1]}  ·  DRAW` : `${score[0]} - ${score[1]}`);
+}
+
+function updateShootout(dt) {
+  if (state === 'aim' || state === 'moving' || state === 'result') moveKeeper(dt);
+  if (state === 'aim') {
+    turnTimer -= dt;
+    const sec = Math.ceil(turnTimer);
+    if (sec !== lastTickSec && sec <= 5 && sec > 0) sfx.tick();
+    lastTickSec = sec;
+    if (turnTimer <= 0) { aim = null; penaltyResult(false, 'TOO SLOW!'); }
+  }
+  if (state === 'aim' || state === 'moving' || state === 'result') {
+    const moving = physicsStep();   // also runs while aiming, so the keeper keeps sliding
+    if (state === 'moving') {
+      moveTime += dt;
+      const g = checkGoal();
+      if (g === penShooter) penaltyResult(true);
+      else if (g >= 0) penaltyResult(false, 'MISSED!');
+      else if (!moving || moveTime > 7) penaltyResult(false);
+    }
+  }
+}
+
+// Full-time match stats: team table + top scorer + every scorer
+function statsHTML() {
+  if (!stats) return '';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const row = (label, a, b) => `<tr><td class="r">${a}</td><td class="l">${label}</td><td class="b">${b}</td></tr>`;
+  const list = Object.entries(stats.scorers).map(([k, n]) => { const [t, name] = k.split('|'); return { t: +t, name, n }; })
+    .sort((x, y) => y.n - x.n);
+  let scorers = '';
+  if (list.length) {
+    const top = list[0].n, tops = list.filter(s => s.n === top);
+    scorers = `<div class="scorers">⭐ Top scorer: ${tops.map(s => `<b style="color:${TEAM[s.t].main}">${esc(s.name)}</b>`).join(', ')} (${top} goal${top > 1 ? 's' : ''})<br>` +
+      `⚽ ${list.map(s => `<span style="color:${TEAM[s.t].main}">${esc(s.name)}</span>${s.n > 1 ? ' ×' + s.n : ''}`).join(' · ')}</div>`;
+  } else {
+    scorers = '<div class="scorers">No goals scored</div>';
+  }
+  const acc = t => stats.shots[t] ? Math.round(stats.onTarget[t] / stats.shots[t] * 100) + '%' : '-';
+  return `<table class="stats">
+      <tr class="stats-head"><td class="r">${esc(teamName(0))}</td><td class="l">MATCH STATS</td><td class="b">${esc(teamName(1))}</td></tr>
+      ${row('GOALS', score[0], score[1])}
+      ${row('SHOTS', stats.shots[0], stats.shots[1])}
+      ${row('ON TARGET', stats.onTarget[0], stats.onTarget[1])}
+      ${row('ACCURACY', acc(0), acc(1))}
+      ${row('SAVES', stats.saves[0], stats.saves[1])}
+    </table>${scorers}`;
+}
+
+function endMatch(winner) {
+  state = 'over';
+  sfx.win();
+  pauseBtn.style.display = 'none';
+  const wt = document.getElementById('winText');
+  wt.textContent = teamName(winner) + ' WINS!';
+  wt.style.color = TEAM[winner].main;
+  document.getElementById('finalScore').innerHTML =
+    `<span style="color:${TEAM[0].main}">${score[0]}</span> &nbsp;-&nbsp; <span style="color:${TEAM[1].main}">${score[1]}</span>` +
+    (mode === 'shootout'
+      ? `<br><span style="font-size:15px;color:#5b6b82">Penalties ${pens[0].filter(Boolean).length} - ${pens[1].filter(Boolean).length}</span>`
+      : (timeUp ? `<br><span style="font-size:15px;color:#5b6b82">Full time</span>` : ''));
+  document.getElementById('statsBox').innerHTML = statsHTML();
+  if (net.role === 'host' && net.inMatch) {
+    netSendSnap();
+    netSend({ t: 'over', wt: wt.textContent, wc: wt.style.color, fs: $('finalScore').innerHTML, sb: $('statsBox').innerHTML });
+  }
+  setOverButtons();
+  show('over');
+}
+
+// ---------- Input ----------
+// Camera zoom: while a player is aiming, the pitch shrinks a little (like zooming out)
+// so there is free space around the edges to pull coins that sit near a wall or corner.
+let zoom = 1;
+const AIM_ZOOM = 0.75;       // pitch size at full-power pull
+// Online, blue players see the pitch turned around so their own goal is at the bottom
+const flipped = () => net.inMatch && myTeam() === 1;
+function toLogicalXY(clientX, clientY) {
+  const r = canvas.getBoundingClientRect();
+  const x = (clientX - r.left) / scale, y = (clientY - r.top) / scale;
+  const lx = CX + (x - CX) / zoom, ly = CY + (y - CY) / zoom;   // undo the zoom
+  return flipped() ? { x: 2 * CX - lx, y: 2 * CY - ly } : { x: lx, y: ly };
+}
+function toLogical(e) { return toLogicalXY(e.clientX, e.clientY); }
+// Re-map the finger to the pitch every frame (the zoom keeps changing during the pull)
+function updateAimPoint() {
+  if (!aim || aim.cx == null) return;
+  const p = toLogicalXY(aim.cx, aim.cy);
+  aim.x = p.x + aim.ox; aim.y = p.y + aim.oy;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  audio();
+  hideChat();
+  if (state === 'replay' && !paused) { skipReplay(); e.preventDefault(); return; }   // tap skips replay
+  if (net.inMatch && (state === 'aim' || state === 'moving') && !aim && activeSeat !== net.mySeat) {
+    const p = toLogical(e); sendPing(p.x, p.y); e.preventDefault(); return;
+  }
+  if (state !== 'aim' || paused || aim) return;
+  const p = toLogical(e);
+  let best = null, bd = Infinity;
+  for (const pc of pieces) {
+    if (!canControl(pc)) continue;
+    const d = Math.hypot(pc.x - p.x, pc.y - p.y);
+    if (d < pc.r + 20 && d < bd) { best = pc; bd = d; }
+  }
+  if (best) {
+    // Direct pull: touch the coin and drag back from it
+    aim = { piece: best, x: p.x, y: p.y, ox: 0, oy: 0, id: e.pointerId, direct: true };
+  } else if (selected && canControl(selected) && pieces.includes(selected)) {
+    // Free pull: a coin is selected, so a drag starting ANYWHERE aims it.
+    // The pull is measured from where this finger went down, so coins in
+    // corners/edges can still be pulled the full distance.
+    aim = { piece: selected, x: selected.x, y: selected.y, ox: selected.x - p.x, oy: selected.y - p.y, id: e.pointerId, direct: false };
+  }
+  if (aim) {
+    aim.cx = e.clientX; aim.cy = e.clientY;
+    aim.dx0 = e.clientX; aim.dy0 = e.clientY;   // where the finger went down
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!aim || e.pointerId !== aim.id) return;
+  aim.cx = e.clientX; aim.cy = e.clientY;
+  updateAimPoint();
+  e.preventDefault();
+});
+function release(e, cancel) {
+  if (!aim || e.pointerId !== aim.id) return;
+  if (!cancel) { aim.cx = e.clientX; aim.cy = e.clientY; updateAimPoint(); }
+  const pc = aim.piece;
+  const dx = pc.x - aim.x, dy = pc.y - aim.y;
+  const len = Math.hypot(dx, dy);
+  const wasDirect = aim.direct;
+  aim = null;
+  if (net.inMatch) netSend({ t: 'aim', i: -1 });
+  if (cancel || state !== 'aim') return;
+  if (len < pc.r * 0.9) {
+    // A tap (no real pull) on a coin selects it for drag-anywhere aiming
+    if (wasDirect) {
+      selected = pc;
+      say('Coin selected: now drag anywhere on the pitch to shoot', turn, 2.6);
+    }
+    return;
+  }
+  selected = null;
+  const power = Math.min(len, MAX_DRAG) / MAX_DRAG;
+  const sp = Math.pow(power, POWER_CURVE) * MAX_SPEED;
+  const vx = dx / len * sp, vy = dy / len * sp;
+  if (net.role === 'client') {
+    // the host runs the match: send the flick there and wait for the next snapshot
+    netSend({ t: 'shot', i: pieces.indexOf(pc), vx, vy, p: power });
+    pendingShot = true; pendingShotAt = performance.now();
+    return;
+  }
+  applyShot(pc, vx, vy, power);
+}
+// A shot from another phone (host only): check it is really that player's turn and disc
+function remoteShot(m) {
+  const pc = pieces[m.i | 0];
+  const vx = +m.vx, vy = +m.vy, power = Math.max(0, Math.min(1, +m.p || 0));
+  if (!pc || state !== 'aim' || !isFinite(vx) || !isFinite(vy)) return;
+  if (m.seat !== activeSeat || pc.team !== turn) return;
+  const sp = Math.hypot(vx, vy);
+  if (sp > MAX_SPEED + 0.01 || sp === 0) return;
+  aim = null; selected = null;
+  applyShot(pc, vx, vy, power);
+}
+function applyShot(pc, vx, vy, power) {
+  pc.vx = vx; pc.vy = vy;
+  state = 'moving';
+  moveTime = 0;
+  sfx.shoot(power);
+  if (mode === 'match') {
+    stats.shots[turn]++;
+    shotInfo = { onTarget: false, saved: false, post: false, fromD: turn === 0 ? ball.y - T : B - ball.y };
+    replayBuf = [];
+    recordFrame();
+  }
+}
+canvas.addEventListener('pointerup', e => release(e, false));
+canvas.addEventListener('pointercancel', e => release(e, true));
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------- Rendering ----------
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function star(x, y, rOut, rIn, rot = -Math.PI / 2) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? rIn : rOut, a = rot + i * Math.PI / 5;
+    ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  ctx.closePath();
+}
+
+function drawGoal(top) {
+  const team = top ? TEAM[1] : TEAM[0];
+  const y0 = top ? T - GD : B;
+  // posts frame
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(GX1 - 6, y0 - (top ? 6 : 0), GW + 12, GD + 6);
+  ctx.fillStyle = team.net;
+  ctx.fillRect(GX1, y0, GW, GD);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(GX1, y0, GW, GD); ctx.clip();
+  ctx.strokeStyle = team.main; ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
+  for (let i = -GD; i < GW + GD; i += 7) {
+    ctx.beginPath(); ctx.moveTo(GX1 + i, y0); ctx.lineTo(GX1 + i + GD, y0 + GD); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(GX1 + i + GD, y0); ctx.lineTo(GX1 + i, y0 + GD); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = team.main;
+  ctx.fillRect(GX1, top ? y0 : y0 + GD - 4, GW, 4);
+}
+
+function drawField() {
+  // background
+  ctx.fillStyle = '#4f9fd1';
+  ctx.fillRect(0, 0, W, H);
+
+  drawGoal(true); drawGoal(false);
+
+  // white outer border
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(L - 10, T - 10, R - L + 20, 10);
+  ctx.fillRect(L - 10, B, R - L + 20, 10);
+  ctx.fillRect(L - 10, T - 10, 10, B - T + 20);
+  ctx.fillRect(R, T - 10, 10, B - T + 20);
+  // re-open goal mouths
+  ctx.fillStyle = TEAM[1].net; ctx.fillRect(GX1, T - 10, GW, 10);
+  ctx.fillStyle = TEAM[0].net; ctx.fillRect(GX1, B, GW, 10);
+
+  // grass stripes
+  const bands = 12, bh = (B - T) / bands;
+  for (let i = 0; i < bands; i++) {
+    ctx.fillStyle = i % 2 ? '#4cb648' : '#56c152';
+    ctx.fillRect(L, T + i * bh, R - L, bh + 0.5);
+  }
+
+  // markings
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(L + 8, T + 8, R - L - 16, B - T - 16);
+  ctx.beginPath(); ctx.moveTo(L + 8, CY); ctx.lineTo(R - 8, CY); ctx.stroke();
+  ctx.beginPath(); ctx.arc(CX, CY, 42, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(CX, CY, 3.5, 0, Math.PI * 2); ctx.fill();
+
+  const bw = BOX_W, bhh = BOX_D;
+  ctx.strokeRect(CX - bw / 2, T + 8, bw, bhh - 8);
+  ctx.strokeRect(CX - bw / 2, B - bhh, bw, bhh - 8);
+  ctx.beginPath(); ctx.arc(CX, T + bhh, 28, 0, Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(CX, B - bhh, 28, Math.PI, 0); ctx.stroke();
+  // corner arcs
+  [[L + 8, T + 8, 0], [R - 8, T + 8, Math.PI / 2], [R - 8, B - 8, Math.PI], [L + 8, B - 8, Math.PI * 1.5]]
+    .forEach(([x, y, a]) => { ctx.beginPath(); ctx.arc(x, y, 12, a, a + Math.PI / 2); ctx.stroke(); });
+}
+
+function drawPiece(p) {
+  const team = TEAM[p.team];
+  const active = state === 'aim' && p.team === turn;
+  // hard drop shadow (bottom-right), like a flat sticker coin
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.arc(p.x + 3.5, p.y + 4.5, p.r, 0, Math.PI * 2); ctx.fill();
+
+  // "pop" ring when a coin was moved out of a goal
+  if (p.popT > 0) {
+    const k = 1 - p.popT / 0.6;
+    ctx.strokeStyle = `rgba(255,225,77,${1 - k})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 4 + k * 22, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // active rotating dashed ring
+  if (active) {
+    const sel = aim && aim.piece === p;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(time * 1.6);
+    ctx.strokeStyle = sel ? '#ffe14d' : 'rgba(20,30,40,0.85)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 6]);
+    ctx.beginPath(); ctx.arc(0, 0, p.r + 7 + (sel ? 0 : Math.sin(time * 5) * 1.2), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // tapped/selected coin: solid glowing yellow ring
+    if (selected === p && !aim) {
+      ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3.5;
+      ctx.globalAlpha = 0.6 + 0.4 * Math.sin(time * 6);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // coin thickness (the edge you see below the face)
+  ctx.fillStyle = '#050505';
+  ctx.beginPath(); ctx.arc(p.x, p.y + 3, p.r, 0, Math.PI * 2); ctx.fill();
+  // black rim with a subtle metallic sheen
+  const rimG = ctx.createLinearGradient(p.x, p.y - p.r, p.x, p.y + p.r);
+  rimG.addColorStop(0, '#3a3a3a'); rimG.addColorStop(0.5, '#141414'); rimG.addColorStop(1, '#000');
+  ctx.fillStyle = rimG;
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  // face: domed team colour
+  const fr = p.r - 3.5;
+  const faceG = ctx.createRadialGradient(p.x - fr * 0.35, p.y - fr * 0.4, fr * 0.1, p.x, p.y, fr * 1.05);
+  faceG.addColorStop(0, team.light); faceG.addColorStop(0.45, team.main); faceG.addColorStop(1, team.dark);
+  ctx.fillStyle = faceG;
+  ctx.beginPath(); ctx.arc(p.x, p.y, fr, 0, Math.PI * 2); ctx.fill();
+  // engraved inner ring
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.arc(p.x, p.y + 0.6, fr - 2.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath(); ctx.arc(p.x, p.y - 0.6, fr - 2.5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  // glossy highlight
+  ctx.save();
+  ctx.beginPath(); ctx.arc(p.x, p.y, fr, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath(); ctx.ellipse(p.x - fr * 0.25, p.y - fr * 0.55, fr * 0.75, fr * 0.4, -0.35, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // emblem drop shadow, then white emblem (star or name)
+  if (!(names.players[p.team][p.idx] || '')) {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    star(p.x + 0.8, p.y + 1.4, p.r * 0.53, p.r * 0.23, -Math.PI / 2 + (p.team === 1 ? 0.25 : -0.25));
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffffff';
+  const label = (names.players[p.team][p.idx] || '').toUpperCase();
+  if (label) {
+    // Name on the coin, shrunk to fit; flipped for the top (blue) player so they can read it.
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.team === 1) ctx.rotate(Math.PI);
+    // Fit long names: shrink the font down to 8, then squeeze the letters sideways.
+    let size = Math.round(p.r * 0.56);
+    ctx.font = `900 ${size}px "Trebuchet MS", sans-serif`;
+    const maxW = (p.r - 3.5) * 2 - 1;
+    let w = ctx.measureText(label).width;
+    if (w > maxW) {
+      size = Math.max(7, size * maxW / w);
+      ctx.font = `900 ${size}px "Trebuchet MS", sans-serif`;
+      w = ctx.measureText(label).width;
+      if (w > maxW) ctx.scale(maxW / w, 1);
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 2; ctx.strokeStyle = team.dark; ctx.lineJoin = 'round';
+    ctx.strokeText(label, 0, 1);
+    ctx.fillText(label, 0, 1);
+    ctx.restore();
+  } else {
+    star(p.x, p.y, p.r * 0.53, p.r * 0.23, -Math.PI / 2 + (p.team === 1 ? 0.25 : -0.25));
+    ctx.fill();
+  }
+}
+
+function drawBall() {
+  const b = ball;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(b.x + 2, b.y + 4, b.r, b.r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.clip();
+  ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+  ctx.fillStyle = '#222';
+  const pent = (cx, cy, r) => {
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill();
+  };
+  const k = b.r / 10; pent(0, 0, 3.6 * k);
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5 + Math.PI / 5; pent(Math.cos(a) * 9.5 * k, Math.sin(a) * 9.5 * k, 3.4 * k); }
+  ctx.restore();
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+}
+
+function drawAim() {
+  if (aim) return drawAimFor(aim);
+  // other players' aim lines, so everyone can watch the shot being lined up
+  if (!net.inMatch || state !== 'aim') return;
+  const now = performance.now();
+  for (const s in remoteAims) {
+    const a = remoteAims[s];
+    if (now - a.ts > 600 || !pieces[a.i]) continue;
+    drawAimFor({ piece: pieces[a.i], x: a.x, y: a.y });
+  }
+}
+function drawAimFor(aim) {
+  const p = aim.piece;
+  const dx = p.x - aim.x, dy = p.y - aim.y;
+  const len = Math.hypot(dx, dy);
+  if (len < p.r * 0.9) return;
+  const power = Math.min(len, MAX_DRAG) / MAX_DRAG;
+  const ux = dx / len, uy = dy / len;
+
+  // Power circle: a translucent shaded disc under the coin that grows with pull.
+  const pr = p.r + 3 + power * 20;   // max ~43 units: a snug halo around the coin
+  ctx.save();
+  ctx.beginPath(); ctx.rect(L - 10, T - 10, R - L + 20, B - T + 20); ctx.clip();   // keep inside the pitch
+  ctx.fillStyle = p.team === 0 ? 'rgba(120,40,40,0.42)' : 'rgba(25,55,110,0.42)';
+  ctx.beginPath(); ctx.arc(p.x, p.y, pr, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Direction beam: a widening, fading white cone from the coin in the shot direction.
+  // Longer = stronger shot.
+  {
+    // long straight light band (like a laser guide), slightly narrowing, fading out far away
+    const s0 = p.r * 0.5, fl = p.r + 15 + power * 60;
+    const fx = p.x + ux * fl, fy = p.y + uy * fl;
+    const nx = -uy, ny = ux, wA = p.r * 0.75, wB = p.r * 0.4;
+    const g = ctx.createLinearGradient(p.x + ux * s0, p.y + uy * s0, fx, fy);
+    g.addColorStop(0, 'rgba(255,255,255,0.75)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.5)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(p.x + ux * s0 + nx * wA, p.y + uy * s0 + ny * wA);
+    ctx.lineTo(fx + nx * wB, fy + ny * wB);
+    ctx.lineTo(fx - nx * wB, fy - ny * wB);
+    ctx.lineTo(p.x + ux * s0 - nx * wA, p.y + uy * s0 - ny * wA);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Pull tail: a tapered, fading white streak from the coin back to the finger.
+  const pull = Math.min(len, MAX_DRAG * 1.6);
+  const ex = p.x - ux * pull, ey = p.y - uy * pull;
+  const nx = -uy, ny = ux;
+  const w0 = p.r * 0.75, w1 = 2;
+  const g = ctx.createLinearGradient(p.x, p.y, ex, ey);
+  g.addColorStop(0, 'rgba(255,255,255,0.75)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(p.x + nx * w0, p.y + ny * w0);
+  ctx.lineTo(ex + nx * w1, ey + ny * w1);
+  ctx.lineTo(ex - nx * w1, ey - ny * w1);
+  ctx.lineTo(p.x - nx * w0, p.y - ny * w0);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawHUD() {
+  const bw = 230, bx = CX - bw / 2 + 12, by = 4, bh = 44;
+  ctx.fillStyle = 'rgba(42,59,85,0.85)';
+  roundRect(bx, by, bw, bh, 12); ctx.fill();
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // labels
+  [[0, bx + 42], [1, bx + bw - 42]].forEach(([t, x]) => {
+    const on = (state === 'aim' || state === 'moving') && turn === t;
+    ctx.fillStyle = TEAM[t].main;
+    ctx.font = '900 12px "Trebuchet MS", sans-serif';
+    ctx.fillText(teamName(t), x, by + 13);
+    ctx.font = '900 22px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = on ? '#fff' : TEAM[t].light;
+    ctx.fillText(score[t], x, by + 32);
+    if (on) { ctx.fillStyle = TEAM[t].main; roundRect(x - 14, by + bh - 4, 28, 4, 2); ctx.fill(); }
+  });
+  ctx.fillStyle = '#fff';
+  ctx.font = '900 18px "Trebuchet MS", sans-serif';
+  ctx.fillText('VS', bx + bw / 2, by + 27);
+  ctx.fillStyle = '#9fb0c8';
+  if (mode === 'shootout') {
+    ctx.fillStyle = '#ffe14d';
+    ctx.font = '900 10px "Trebuchet MS", sans-serif';
+    ctx.fillText('PENALTIES', bx + bw / 2, by + 10);
+  } else if (settings.matchMins > 0) {
+    const c = Math.ceil(clock), mm = Math.floor(c / 60), ss = String(c % 60).padStart(2, '0');
+    ctx.fillStyle = clock <= 30 ? '#ffe14d' : '#ffffff';
+    ctx.font = '900 11px "Trebuchet MS", sans-serif';
+    ctx.fillText(`${mm}:${ss}`, bx + bw / 2, by + 10);
+    ctx.fillStyle = '#9fb0c8';
+    ctx.font = '800 8px "Trebuchet MS", sans-serif';
+    if (!net.inMatch) ctx.fillText('FIRST TO ' + settings.goalsToWin, bx + bw / 2, by + 41);
+  } else {
+    ctx.font = '800 9px "Trebuchet MS", sans-serif';
+    ctx.fillText('FIRST TO ' + settings.goalsToWin, bx + bw / 2, by + 10);
+  }
+  // online: whose turn it is, by player name
+  if (net.inMatch && (state === 'aim' || state === 'moving') && activeSeat >= 0) {
+    ctx.font = '900 9px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = activeSeat === net.mySeat ? '#ffe14d' : TEAM[turn].light;
+    ctx.fillText('▶ ' + (activeSeat === net.mySeat ? 'YOU' : seatName(activeSeat)), bx + bw / 2, by + 41, 90);
+  }
+
+  // turn timer bar
+  const maxTurn = mode === 'shootout' ? PEN_TIME : settings.turnTime;
+  if (state === 'aim' && maxTurn > 0) {
+    const frac = Math.max(0, turnTimer / maxTurn);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    roundRect(bx + 10, by + bh + 3, bw - 20, 5, 2.5); ctx.fill();
+    ctx.fillStyle = frac < 0.25 ? '#ffe14d' : TEAM[turn].main;
+    roundRect(bx + 10, by + bh + 3, (bw - 20) * frac, 5, 2.5); ctx.fill();
+  }
+}
+
+// Text shown facing the player whose turn it is (blue sits at the top, so flip it)
+// Online every phone has its own screen, so text always faces this phone's player
+const viewTeams = () => net.inMatch ? [myTeam()] : [0, 1];
+function facingText(text, team, size, color, alpha, yOffset) {
+  if (net.inMatch) team = myTeam();
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(CX, team === 0 ? CY + yOffset : CY - yOffset);
+  if (team === 1) ctx.rotate(Math.PI);
+  ctx.font = `900 ${size}px "Trebuchet MS", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = size / 6; ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+  ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = color;
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+// Commentator line: a dark pill near the halfway line, facing the team it is about
+function drawComment() {
+  const a = Math.min(1, comment.t / 0.35, (comment.dur - comment.t) / 0.2);
+  const team = net.inMatch ? myTeam() : comment.team === 1 ? 1 : 0;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(CX, team === 0 ? CY + 58 : CY - 58);
+  if (team === 1) ctx.rotate(Math.PI);
+  ctx.font = '800 11px "Trebuchet MS", sans-serif';
+  const text = '🎙 ' + comment.text;
+  const w = Math.min(R - L - 10, ctx.measureText(text).width + 22);
+  ctx.fillStyle = 'rgba(20,30,45,0.82)';
+  roundRect(-w / 2, -12, w, 24, 12); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 1, w - 14);
+  ctx.restore();
+}
+
+// Slow-motion replay: tint, cinema bars and a blinking REPLAY badge for both players
+function drawReplayOverlay() {
+  ctx.fillStyle = 'rgba(10,20,40,0.12)';
+  ctx.fillRect(L, T, R - L, B - T);
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(L - 10, T - 10, R - L + 20, 18);
+  ctx.fillRect(L - 10, B - 8, R - L + 20, 18);
+  for (const tm of viewTeams()) {
+    ctx.save();
+    ctx.translate(CX, tm === 0 ? B - 30 : T + 30);
+    if (tm === 1) ctx.rotate(Math.PI);
+    ctx.fillStyle = 'rgba(20,30,45,0.85)';
+    roundRect(-62, -13, 124, 26, 13); ctx.fill();
+    if (Math.floor(time * 2.5) % 2 === 0) { ctx.fillStyle = '#ff3b3b'; ctx.beginPath(); ctx.arc(-46, 0, 5, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 12px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('REPLAY', 4, 1);
+    ctx.font = '700 8px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillText('TAP TO SKIP', 0, 22);
+    ctx.restore();
+  }
+  if (scorer) {
+    for (const tm of viewTeams()) facingText(scorer.name, tm, 16, '#ffe14d', 0.85, 150);
+  }
+}
+
+// Penalty score card in the middle of the pitch: one row of dots per team
+function drawPenTally() {
+  const w = 230, h = 64, x = CX - w / 2, y = CY - h / 2;
+  ctx.fillStyle = 'rgba(42,59,85,0.85)';
+  roundRect(x, y, w, h, 12); ctx.fill();
+  const kicks = Math.max(PEN_KICKS, pens[0].length, pens[1].length);
+  const shown = Math.min(kicks, 8), first = kicks - shown;
+  for (let t = 0; t < 2; t++) {
+    const ry = y + 20 + t * 24;
+    ctx.fillStyle = TEAM[t].main;
+    ctx.font = '900 11px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(teamName(t).slice(0, 8), x + 10, ry);
+    for (let i = 0; i < shown; i++) {
+      const k = first + i, cx = x + 92 + i * 17, r = pens[t][k];
+      if (r === true) { ctx.fillStyle = '#3cc46a'; ctx.beginPath(); ctx.arc(cx, ry, 6, 0, Math.PI * 2); ctx.fill(); }
+      else if (r === false) {
+        ctx.strokeStyle = '#ff5a4d'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(cx - 5, ry - 5); ctx.lineTo(cx + 5, ry + 5); ctx.moveTo(cx + 5, ry - 5); ctx.lineTo(cx - 5, ry + 5); ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cx, ry, 5.5, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+  }
+  ctx.textAlign = 'center';
+}
+
+function drawOverlays() {
+  if (formationTimer > 0) {
+    // Each team sees its new formation name in its own half
+    const a = Math.min(1, formationTimer / 0.4);
+    for (const t of viewTeams()) {
+      facingText('NEW FORMATION', t, 13, '#ffffff', a * 0.9, 30);
+      facingText(FORMATIONS[formation[t]].name, t, 26, '#ffe14d', a, 52);
+    }
+  }
+  const myTurn = !net.inMatch || activeSeat === net.mySeat;
+  if (state === 'aim' && bannerTimer > 0 && formationTimer <= 0) {
+    const a = Math.min(1, bannerTimer / 0.4);
+    if (myTurn) facingText(passUsed ? 'PASSED TO YOU!' : 'YOUR TURN', turn, passUsed ? 28 : 34, TEAM[turn].main, a * 0.95, 95);
+    else facingText(seatName(activeSeat) + "'S TURN", turn, 22, TEAM[turn].main, a * 0.95, 95);
+  }
+  if (state === 'aim' && myTurn && (settings.turnTime > 0 || mode === 'shootout') && turnTimer < 5 && !aim) {
+    facingText(Math.ceil(turnTimer) + '', turn, 40, '#ffe14d', 0.9, 95);
+  }
+  if (net.inMatch) drawPings();
+  if (mode === 'shootout') drawPenTally();
+  if (state === 'replay') drawReplayOverlay();
+  if (comment && state !== 'goal' && state !== 'replay') drawComment();
+  if (msg) {
+    const t = msg.dur - msg.t;
+    const s = Math.min(1, t * 4), a = Math.min(1, msg.t / 0.3);
+    ctx.fillStyle = `rgba(20,40,70,${0.45 * a})`;
+    ctx.fillRect(L, CY - 110, R - L, 220);
+    ctx.save();
+    ctx.translate(CX, CY); ctx.scale(s, s); ctx.translate(-CX, -CY);
+    for (const tm of viewTeams()) {
+      facingText(msg.text, tm, 44, msg.color, a, 62);
+      if (msg.sub) facingText(msg.sub, tm, 14, '#ffffff', a * 0.9, 24);
+    }
+    ctx.restore();
+  }
+  if (state === 'goal') {
+    const t = 2.0 - goalTimer;
+    const s = Math.min(1, t * 4);
+    const pulse = 1 + Math.sin(t * 10) * 0.04;
+    ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 0.35 - t * 0.5)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(CX, CY); ctx.scale(s * pulse, s * pulse); ctx.translate(-CX, -CY);
+    for (const tm of viewTeams()) {
+      facingText(scorer && scorer.own ? 'OWN GOAL!' : 'GOAL!', tm, scorer && scorer.own ? 44 : 58, TEAM[goalTeam].main, 1, 78);
+      if (scorer) {
+        const nameSize = Math.min(34, 260 / Math.max(4, scorer.name.length) * 1.6);
+        facingText(scorer.name, tm, nameSize, '#ffe14d', Math.min(1, t * 3), 36);
+        facingText((goalLine || (scorer.own ? 'OOPS! INTO THEIR OWN NET' : 'SCORES!')).toUpperCase(), tm, 11, '#ffffff', Math.min(1, t * 2), 12);
+      }
+    }
+    ctx.restore();
+  }
+}
+
+function render() {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  ctx.fillStyle = '#4f9fd1';
+  ctx.fillRect(0, 0, W, H);
+  // pitch + coins + overlays are drawn through the camera zoom; the scoreboard is not
+  ctx.save();
+  ctx.translate(CX, CY); ctx.scale(zoom, zoom); if (flipped()) ctx.rotate(Math.PI); ctx.translate(-CX, -CY);
+  drawField();
+  if (ball) {
+    drawAim();
+    for (const p of pieces) drawPiece(p);
+    drawBall();
+  }
+  drawConfetti();
+  drawOverlays();
+  ctx.restore();
+  drawHUD();
+  const showSkip = state === 'replay' && !paused ? 'block' : 'none';
+  if (skipBtn.style.display !== showSkip) skipBtn.style.display = showSkip;
+  updatePassBtn();
+}
+
+// Online: on my turn I may hand it to my teammate instead of flicking (once per turn)
+const passBtn = document.getElementById('passBtn');
+function updatePassBtn() {
+  const mate = net.inMatch && state === 'aim' && activeSeat === net.mySeat && !passUsed && !pendingShot && !aim
+    ? teammateOf(net.mySeat) : null;
+  const want = mate == null ? 'none' : 'block';
+  if (passBtn.style.display !== want) passBtn.style.display = want;
+  if (mate != null) { const label = 'PASS TO ' + seatName(mate) + ' ↪'; if (passBtn.textContent !== label) passBtn.textContent = label; }
+}
+passBtn.addEventListener('pointerdown', e => e.stopPropagation());
+passBtn.onclick = e => {
+  e.stopPropagation(); audio();
+  if (net.role === 'host') passTurn(net.mySeat);
+  else { netSend({ t: 'passTurn' }); pendingShot = true; pendingShotAt = performance.now(); }
+};
+
+// ---------- Loop ----------
+function frame(now) {
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.1) dt = 0.1;
+  if (net.role === 'client' && net.inMatch) {
+    // other phones don't simulate: they show the host's snapshots, smoothed
+    time += dt;
+    clientTick(dt);
+  } else if (!paused && state !== 'menu' && state !== 'over') {
+    acc += dt;
+    while (acc >= STEP) { update(STEP); acc -= STEP; }
+  } else {
+    time += dt;
+  }
+  // smooth zoom out while aiming, back in when the shot is taken
+  // zoom out in step with the pull: no pull = normal size, full power = smallest pitch
+  let targetZoom = 1;
+  if (aim && state === 'aim' && aim.cx != null) {
+    // measured in SCREEN distance from where the finger went down, so the zoom
+    // itself can't make the pull look longer (no runaway zoom)
+    const pull = Math.hypot(aim.cx - aim.dx0, aim.cy - aim.dy0) / scale;
+    const power = Math.min(pull, MAX_DRAG) / MAX_DRAG;
+    targetZoom = 1 - (1 - AIM_ZOOM) * power;
+  }
+  zoom += (targetZoom - zoom) * Math.min(1, dt * 10);
+  if (Math.abs(targetZoom - zoom) < 0.001) zoom = targetZoom;
+  updateAimPoint();
+  if (net.inMatch) {
+    if (net.role === 'host') hostTick();
+    sendAimPreview(now);
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+
+// ---------- Online: networking ----------
+const DEFAULT_SERVER = 'ws://192.168.29.241:8080/ws';   // this PC on the home Wi-Fi (change after deploying)
+function defaultServer() {
+  // opened in a browser from the game server itself -> use that same server
+  const web = location.protocol === 'http:' || location.protocol === 'https:';
+  if (web && (location.port || location.hostname !== 'localhost'))
+    return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+  return DEFAULT_SERVER;   // the phone app (http://localhost) or a local file
+}
+function netSend(o) { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(o)); }
+
+let reconnectTimer = null, wantRoom = null;   // {type, code} to (re)join after connecting
+function netConnect(onOpen) {
+  if (net.ws && net.ws.readyState <= 1) { if (net.ws.readyState === 1) onOpen(); else net.ws.addEventListener('open', onOpen, { once: true }); return; }
+  let ws;
+  try { ws = new WebSocket(net.url); } catch (e) { onlineStatus('Bad server address', true); return; }
+  net.ws = ws;
+  ws.onopen = onOpen;
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } onNetMessage(m); };
+  ws.onerror = () => {};
+  ws.onclose = () => {
+    if (net.ws !== ws) return;
+    net.ws = null;
+    if (!net.on) { onlineStatus('Could not reach the server', true); return; }
+    // dropped while in a room: keep trying to get back in (for 30 seconds)
+    if (!net.lostAt) net.lostAt = performance.now();
+    if (performance.now() - net.lostAt > 30000) {
+      leaveRoom();
+      state = 'menu'; ball = null; pieces = []; bodies = []; pauseBtn.style.display = 'none';
+      hideAll(); show('online'); onlineStatus('Lost connection to the server', true);
+      return;
+    }
+    lobbyStatus('Connection lost, reconnecting…');
+    if (net.inMatch) say('Connection lost, reconnecting…', myTeam(), 3);
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(() => netConnect(() => netSend({ t: 'join', code: net.code, cid: net.cid, name: myNameVal() })), 2000);
+  };
+}
+
+function onNetMessage(m) {
+  switch (m.t) {
+    case 'error':
+      onlineStatus(m.msg, true); lobbyStatus(m.msg);
+      if (!net.code) { net.on = false; }
+      break;
+    case 'joined':
+      net.on = true; net.code = m.code; net.lostAt = 0;
+      lobbyStatus(''); onlineStatus('');
+      if (!net.inMatch) { hideAll(); show('lobby'); }
+      net.rejoin = m.started && !net.inMatch;   // came back into a running match
+      if (net.inMatch) say('Reconnected!', myTeam(), 2);
+      break;
+    case 'roster': {
+      net.roster = m;
+      net.role = m.host === net.cid ? 'host' : 'client';
+      const me = m.players.find(p => p.cid === net.cid);
+      net.mySeat = me ? me.seat : -1;
+      renderLobby();
+      if (net.rejoin) {
+        net.rejoin = false;
+        // the host's phone holds the match: if it was restarted, the match is gone
+        if (net.role === 'host') { netSend({ t: 'leave' }); leaveRoom(); onlineStatus('Match lost: the host app was restarted', true); hideAll(); show('online'); break; }
+        beginOnlineMatch();
+      }
+      if (net.inMatch && net.role === 'host') hostRosterChanged();
+      break;
+    }
+    case 'start': beginOnlineMatch(); break;
+    case 'lobby':
+      net.inMatch = false; state = 'menu'; ball = null; pieces = []; bodies = [];
+      pauseBtn.style.display = 'none'; chatBtn.style.display = 'none';
+      hideAll(); show('lobby');
+      break;
+    case 'hostLeft':
+      leaveRoom();
+      onlineStatus('The host left, so the match ended', true);
+      hideAll(); show('online');
+      break;
+    case 'snap': if (net.role === 'client' && net.inMatch) applySnap(m); break;
+    case 'over':
+      if (net.role !== 'client') break;
+      $('winText').textContent = m.wt; $('winText').style.color = m.wc;
+      $('finalScore').innerHTML = m.fs; $('statsBox').innerHTML = m.sb;
+      state = 'over'; setOverButtons(); hideAll(); show('over');
+      break;
+    case 'shot': if (net.role === 'host') remoteShot(m); break;
+    case 'skip': if (net.role === 'host') endReplay(); break;
+    case 'passTurn': if (net.role === 'host') passTurn(m.seat); break;
+    case 'aim':
+      if (m.i < 0) delete remoteAims[m.seat];
+      else remoteAims[m.seat] = { i: m.i | 0, x: +m.x, y: +m.y, ts: performance.now() };
+      break;
+    case 'ping':
+      if ((m.seat >> 1) === myTeam()) { pings.push({ x: +m.x, y: +m.y, t: 2.5, name: m.name }); sfx.turn(); }
+      break;
+    case 'chat': showChat(m.name, m.seat, CHAT[m.i | 0]); break;
+  }
+}
+
+// ----- Host: run the match, stream it -----
+let snapCount = 0;
+function hostTick() {
+  snapCount++;
+  checkEmptyTeams();
+  const busy = state === 'moving' || state === 'goal' || state === 'replay' || netEvents.length;
+  if (busy || snapCount % 4 === 0) netSendSnap();
+}
+const r1 = v => Math.round(v * 10) / 10;
+function netSendSnap() {
+  const s = {
+    st: state, md: mode, tn: turn, as: activeSeat, pu: passUsed, sc: score, ck: r1(clock), tu: timeUp,
+    tt: r1(turnTimer), bt: r1(bannerTimer), ft: r1(formationTimer), fm: formation, gt: r1(goalTimer), gm: goalTeam,
+    sr: scorer, gl: goalLine, pn: pens,
+    cm: comment && { text: comment.text, team: comment.team, t: r1(comment.t), dur: comment.dur },
+    mg: msg && { text: msg.text, sub: msg.sub, color: msg.color, t: r1(msg.t), dur: msg.dur },
+    cf: [settings.goalsToWin, settings.turnTime, settings.matchMins],
+    b: bodies.map(b => [r1(b.x), r1(b.y), Math.round(b.rot * 100) / 100, b.team, b.idx | 0, 0, b.popT > 0 ? r1(b.popT) : 0, b.fixed ? 1 : 0]),
+  };
+  if (snapCount % 30 === 0 || !net.sentNames) { s.nm = names; net.sentNames = true; }
+  netSend({ t: 'snap', s, ev: netEvents });
+  netEvents = [];
+}
+// Someone left or came back during the match
+// A team with nobody connected gets 30 seconds to come back before the match ends
+const RECONNECT_WAIT = 30000;
+let emptySince = [0, 0];
+function hostRosterChanged() {
+  for (let t = 0; t < 2; t++) {
+    if (teamSeats(t).length) { if (emptySince[t]) { emptySince[t] = 0; say(teamName(t) + ' is back!', t, 2.5); } }
+    else if (!emptySince[t]) emptySince[t] = performance.now();
+  }
+  if (state === 'aim' && !teamSeats(turn).includes(activeSeat) && teamSeats(turn).length) startTurn(turn);
+}
+function checkEmptyTeams() {
+  for (let t = 0; t < 2; t++) {
+    if (!emptySince[t] || state === 'over') continue;
+    const left = RECONNECT_WAIT - (performance.now() - emptySince[t]);
+    if (left <= 0) {
+      emptySince = [0, 0];
+      state = 'intro'; aim = null;
+      flash('PLAYER LEFT', '#ffffff', 2.2, () => endMatch(1 - t), teamName(t) + " didn't come back");
+      return;
+    }
+    if (!comment || comment.t < 0.2) say(`Waiting for ${teamName(t)} to reconnect… ${Math.ceil(left / 1000)}s`, t, 1);
+    // nobody can take this team's turn meanwhile: hold its turn clock
+    if (state === 'aim' && turn === t) turnTimer = Math.max(turnTimer, 1);
+  }
+}
+
+// ----- Other phones: draw the host's game -----
+function applySnap(m) {
+  const s = m.s;
+  if (s.nm) names = s.nm;
+  state = s.st; mode = s.md; turn = s.tn; activeSeat = s.as; passUsed = s.pu; score = s.sc; clock = s.ck; timeUp = s.tu;
+  turnTimer = s.tt; bannerTimer = s.bt; formationTimer = s.ft; formation = s.fm; goalTimer = s.gt; goalTeam = s.gm;
+  scorer = s.sr; goalLine = s.gl; pens = s.pn; comment = s.cm; msg = s.mg;
+  [settings.goalsToWin, settings.turnTime, settings.matchMins] = s.cf;
+  // bodies: rebuild if the set changed (kick-off, penalties), else glide toward the new spots
+  const nb = s.b;
+  const same = bodies.length === nb.length && nb.every((d, i) => bodies[i].team === d[3] && bodies[i].idx === d[4]);
+  if (!same) {
+    bodies = nb.map(d => { const b = makeBody(d[0], d[1], d[3] < 0 ? BALL_R : PIECE_R, 1, d[3]); b.idx = d[4]; return b; });
+    pieces = bodies.filter(b => b.team >= 0);
+    ball = bodies.find(b => b.team < 0) || null;
+    if (!ball) { pieces = []; bodies = []; }
+  }
+  nb.forEach((d, i) => {
+    const b = bodies[i]; if (!b) return;
+    b.tx = d[0]; b.ty = d[1]; b.rot = d[2]; b.popT = d[6]; b.fixed = !!d[7];
+    if (Math.hypot(b.x - b.tx, b.y - b.ty) > 80) { b.x = b.tx; b.y = b.ty; }   // big jump: snap
+  });
+  for (const e of m.ev || []) {
+    if (e[0] === 's' && sfx[e[1]]) { sfx[e[1]](...e[2]); if (e[1] === 'goal' && navigator.vibrate) navigator.vibrate([80, 60, 160]); }
+    else if (e[0] === 'c') burstConfetti(e[1], e[2]);
+  }
+  if (state !== 'aim' || activeSeat !== net.mySeat) { pendingShot = false; if (state !== 'aim') aim = null; }
+  if (state !== 'over' && $('over').classList.contains('show')) hideAll();   // host started a rematch
+}
+function clientTick(dt) {
+  for (const b of bodies) if (b.tx != null) { b.x += (b.tx - b.x) * 0.45; b.y += (b.ty - b.y) * 0.45; }
+  if (confetti.length) updateConfetti(dt);
+  if (comment) comment.t = Math.max(0.01, comment.t - dt);
+  if (msg) msg.t = Math.max(0.01, msg.t - dt);
+  if (bannerTimer > 0) bannerTimer -= dt;
+  if (formationTimer > 0) formationTimer -= dt;
+  if (pendingShot && performance.now() - pendingShotAt > 2000) pendingShot = false;   // host said no
+  updatePings(dt);
+}
+
+// ----- Live aim lines, pings, quick chat -----
+const remoteAims = {};
+let lastAimSend = 0;
+function sendAimPreview(now) {
+  if (!aim || state !== 'aim' || now - lastAimSend < 70) return;
+  lastAimSend = now;
+  netSend({ t: 'aim', i: pieces.indexOf(aim.piece), x: r1(aim.x), y: r1(aim.y) });
+}
+let pings = [];
+function sendPing(x, y) {
+  if (x < L || x > R || y < T || y > B) return;
+  netSend({ t: 'ping', x: r1(x), y: r1(y) });
+  pings.push({ x, y, t: 2.5, name: 'YOU' });
+}
+function updatePings(dt) { for (const p of pings) p.t -= dt; pings = pings.filter(p => p.t > 0); }
+function drawPings() {
+  for (const p of pings) {
+    const k = (2.5 - p.t) % 0.8 / 0.8, a = Math.min(1, p.t / 0.4);
+    ctx.strokeStyle = `rgba(255,225,77,${(1 - k) * a})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 8 + k * 26, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = `rgba(255,225,77,${a})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(p.x, p.y - 22); if (flipped()) ctx.rotate(Math.PI);
+    ctx.globalAlpha = a; ctx.font = '900 10px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.strokeText(p.name, 0, 0);
+    ctx.fillStyle = '#fff'; ctx.fillText(p.name, 0, 0);
+    ctx.restore();
+  }
+}
+const CHAT = ['Nice! 👍', 'Defend! 🛡', 'Pass to me!', 'My ball!', 'Shoot! ⚽', 'Unlucky 😅', 'GG 🤝'];
+const chatBtn = document.getElementById('chatBtn'), chatPanel = document.getElementById('chatPanel'), chatFeed = document.getElementById('chatFeed');
+chatPanel.innerHTML = CHAT.map((c, i) => `<button data-i="${i}">${c}</button>`).join('');
+chatPanel.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i;
+  netSend({ t: 'chat', i });
+  showChat('YOU', net.mySeat, CHAT[i]);
+  hideChat();
+});
+chatBtn.onclick = e => { e.stopPropagation(); chatPanel.classList.toggle('show'); };
+function hideChat() { chatPanel.classList.remove('show'); }
+function showChat(name, seat, text) {
+  if (!text) return;
+  const d = document.createElement('div');
+  d.innerHTML = `<span style="color:${TEAM[seat >> 1] ? TEAM[seat >> 1].light : '#fff'}"></span> `;
+  d.firstChild.textContent = String(name).toUpperCase() + ':';
+  d.appendChild(document.createTextNode(text));
+  chatFeed.appendChild(d);
+  while (chatFeed.children.length > 3) chatFeed.firstChild.remove();
+  setTimeout(() => { d.style.opacity = '0'; }, 3200);
+  setTimeout(() => d.remove(), 3700);
+}
+
+// ----- Lobby -----
+const myNameVal = () => ($('myName').value || '').trim().toUpperCase().slice(0, 10) || 'PLAYER';
+function onlineStatus(text, bad) { const el = $('onlineStatus'); el.textContent = text || ''; el.className = 'status' + (bad ? '' : ' ok'); }
+function lobbyStatus(text) { $('lobbyStatus').textContent = text || ''; }
+function renderLobby() {
+  const r = net.roster; if (!r) return;
+  $('roomCode').textContent = r.code;
+  document.querySelectorAll('.seat').forEach(btn => {
+    const s = +btn.dataset.seat, p = r.players.find(q => q.seat === s);
+    const teamCount = r.players.filter(q => (q.seat >> 1) === (s >> 1)).length;
+    const role = teamCount === 2 || !p ? SEAT_ROLE[s & 1] : 'PLAYS EVERY TURN';
+    btn.className = `seat ${s < 2 ? 'r' : 'b'}` + (p ? ' taken' : '') + (p && p.cid === net.cid ? ' me' : '') + (p && !p.online ? ' off' : '');
+    btn.innerHTML = `<span class="role"></span><span class="who"></span>`;
+    btn.firstChild.textContent = role;
+    btn.lastChild.textContent = p ? p.name + (p.cid === r.host ? ' ★' : '') : '+ SIT HERE';
+  });
+  const counts = [0, 1].map(t => r.players.filter(p => (p.seat >> 1) === t).length);
+  const isHost = r.host === net.cid;
+  const ready = counts[0] > 0 && counts[1] > 0;
+  $('startBtn').style.display = isHost ? 'block' : 'none';
+  $('startBtn').disabled = !ready; $('startBtn').style.opacity = ready ? 1 : 0.5;
+  $('lobbyWait').textContent = isHost ? (ready ? '' : 'Waiting for a player on each team…') : 'Waiting for the host (★) to start…';
+  $('lobbyInfo').innerHTML = `${counts[0]} vs ${counts[1]} · first to ${settings.goalsToWin} · ` +
+    `${settings.matchMins ? settings.matchMins + ' min' : 'no clock'} · ` +
+    `${settings.turnTime ? settings.turnTime + 's turns' : 'no turn timer'}<br>` +
+    `Teammates take turns and can flick any of their team's discs. On your turn you can also PASS it to your teammate.`;
+}
+document.querySelectorAll('.seat').forEach(btn => btn.addEventListener('click', () => netSend({ t: 'seat', seat: +btn.dataset.seat })));
+
+function beginOnlineMatch() {
+  net.inMatch = true; net.sentNames = false;
+  hideAll();
+  pauseBtn.style.display = 'flex'; chatBtn.style.display = 'block';
+  for (const k in remoteAims) delete remoteAims[k];
+  pings = []; pendingShot = false; zoom = 1; emptySince = [0, 0];
+  if (net.role === 'host') startMatch();
+  else { state = 'intro'; ball = null; pieces = []; bodies = []; resetStats(); }
+}
+function leaveRoom() {
+  if (net.ws) { netSend({ t: 'leave' }); const ws = net.ws; net.ws = null; try { ws.close(); } catch (_) {} }
+  clearTimeout(reconnectTimer);
+  net.on = false; net.inMatch = false; net.role = null; net.code = ''; net.roster = null; net.mySeat = -1; net.lostAt = 0;
+  chatBtn.style.display = 'none'; hideChat();
+}
+function setOverButtons() {
+  const online = net.inMatch;
+  $('rematchBtn').style.display = !online || net.role === 'host' ? 'block' : 'none';
+  $('lobbyBtn').style.display = online && net.role === 'host' ? 'block' : 'none';
+  $('menuBtn2').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+function show(id) { $(id).classList.add('show'); }
+function hideAll() { ['menu', 'pause', 'over', 'names', 'online', 'lobby'].forEach(id => $(id).classList.remove('show')); }
+
+// ----- Names screen -----
+for (let t = 0; t < 2; t++) {
+  $('names' + t).innerHTML = POS_LABELS.map((lbl, i) =>
+    `<input id="n${t}_${i}" maxlength="10" placeholder="${lbl}" autocomplete="off">`).join('');
+}
+function fillNameInputs() {
+  for (let t = 0; t < 2; t++) {
+    $('team' + t).value = names.teams[t];
+    for (let i = 0; i < 5; i++) $(`n${t}_${i}`).value = names.players[t][i];
+  }
+}
+function saveNames() {
+  for (let t = 0; t < 2; t++) {
+    names.teams[t] = $('team' + t).value.trim();
+    for (let i = 0; i < 5; i++) names.players[t][i] = $(`n${t}_${i}`).value.trim();
+  }
+  try { localStorage.setItem('ff_names', JSON.stringify(names)); } catch (_) {}
+}
+$('namesBtn').onclick = () => { fillNameInputs(); hideAll(); show('names'); };
+$('namesDone').onclick = () => { saveNames(); hideAll(); show('menu'); };
+$('namesClear').onclick = () => {
+  const keep = names; names = cloneNames(DEFAULT_NAMES); fillNameInputs(); names = keep;
+};
+
+function segControl(id, key) {
+  $(id).querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $(id).querySelectorAll('button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      settings[key] = +btn.dataset.v;
+      try { localStorage.setItem('ff_' + key, btn.dataset.v); } catch (_) {}
+    });
+  });
+  try {
+    const saved = localStorage.getItem('ff_' + key);
+    if (saved !== null) $(id).querySelector(`button[data-v="${saved}"]`)?.click();
+  } catch (_) {}
+}
+segControl('goalSeg', 'goalsToWin');
+segControl('timerSeg', 'turnTime');
+segControl('clockSeg', 'matchMins');
+
+// Replay skip: online, only the host's phone runs the replay, so others ask it to skip
+function skipReplay() { if (net.role === 'client' && net.inMatch) netSend({ t: 'skip' }); else endReplay(); }
+skipBtn.onclick = e => { e.stopPropagation(); audio(); skipReplay(); };
+$('playBtn').onclick =() => { audio(); if (net.on) leaveRoom(); startMatch(); };
+$('rematchBtn').onclick = () => { audio(); startMatch(); };
+pauseBtn.onclick = () => {
+  if (state === 'over' || state === 'menu') return;
+  // online the match can't be paused for everyone: this menu only offers to leave
+  if (!net.inMatch) { paused = true; aim = null; }
+  $('restartBtn').style.display = net.inMatch ? 'none' : 'block';
+  $('menuBtn').textContent = net.inMatch ? 'LEAVE MATCH' : 'MAIN MENU';
+  show('pause');
+};
+$('resumeBtn').onclick = () => { paused = false; last = performance.now(); hideAll(); };
+$('restartBtn').onclick = () => startMatch();
+const toMenu = () => {
+  if (net.on) leaveRoom();
+  state = 'menu'; paused = false; ball = null; pieces = []; bodies = [];
+  pauseBtn.style.display = 'none'; hideAll(); show('menu');
+};
+$('menuBtn').onclick = toMenu;
+$('menuBtn2').onclick = toMenu;
+$('lobbyBtn').onclick = () => netSend({ t: 'lobby' });
+
+// ----- Online screens -----
+try { $('myName').value = localStorage.getItem('ff_myname') || ''; } catch (_) {}
+try { $('serverUrl').value = localStorage.getItem('ff_server') || defaultServer(); } catch (_) { $('serverUrl').value = defaultServer(); }
+if (location.port) $('serverUrl').value = defaultServer();   // opened from the server: always use it
+function readOnlineForm() {
+  net.url = $('serverUrl').value.trim();
+  try { localStorage.setItem('ff_myname', $('myName').value.trim()); localStorage.setItem('ff_server', net.url); } catch (_) {}
+}
+$('onlineBtn').onclick = () => { audio(); onlineStatus(''); hideAll(); show('online'); };
+$('onlineBack').onclick = () => { leaveRoom(); hideAll(); show('menu'); };
+$('createBtn').onclick = () => {
+  audio(); readOnlineForm(); onlineStatus('Connecting…');
+  net.on = true; net.code = '';
+  netConnect(() => netSend({ t: 'create', cid: net.cid, name: myNameVal() }));
+};
+$('joinBtn').onclick = () => {
+  audio(); readOnlineForm();
+  const code = $('joinCode').value.trim().toUpperCase();
+  if (code.length !== 4) return onlineStatus('Type the 4-letter room code', true);
+  onlineStatus('Connecting…');
+  net.on = true; net.code = '';
+  netConnect(() => netSend({ t: 'join', code, cid: net.cid, name: myNameVal() }));
+};
+$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
+$('startBtn').onclick = () => { audio(); lobbyStatus(''); netSend({ t: 'start' }); };
+$('leaveBtn').onclick = () => { leaveRoom(); hideAll(); show('online'); };
+// a room link like  http://server:8080/?room=ABCD  fills in the code
+try { const rc = new URLSearchParams(location.search).get('room'); if (rc) { $('joinCode').value = rc.toUpperCase(); hideAll(); show('online'); } } catch (_) {}
+
+document.addEventListener('visibilitychange', () => {
+  if (net.inMatch) return;   // online: keep going (the server keeps your seat if the phone drops)
+  if (document.hidden && (state === 'aim' || state === 'moving' || state === 'goal' || state === 'replay')) { paused = true; aim = null; show('pause'); }
+});
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -39,13 +39,14 @@ const LAG = +process.env.LAG_MS || 0;
 const out = (ws, s) => { if (ws && ws.readyState === 1) ws.send(s); };
 const deliver = (ws, s) => LAG ? setTimeout(() => out(ws, s), LAG) : out(ws, s);
 const send = (ws, o) => deliver(ws, JSON.stringify(o));
+const validCfg = c => Array.isArray(c) && c.length === 3 && [1, 3, 5].includes(c[0]) && [0, 15, 30].includes(c[1]) && [0, 3, 5, 10].includes(c[2]);
 const validArena = a => typeof a === 'string' && /^[a-z]{1,12}$/.test(a);
 const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 10) || 'PLAYER';
 
 function roster(room) {
   return {
     t: 'roster', code: room.code, host: room.host, started: room.started, theme: room.theme, arena: room.arena,
-    kind: room.kind, tour: room.tour,
+    kind: room.kind, tour: room.tour, cfg: room.cfg,
     players: [...room.players.values()].map(p => ({ cid: p.cid, name: p.name, seat: p.seat, online: p.online })),
   };
 }
@@ -82,15 +83,17 @@ wss.on('connection', ws => {
           arena: validArena(m.arena) ? m.arena : 'classic',                                // stadium (host picks)
           // 'tour' = online tournament room: up to 8 players, 2 play each match, the rest watch
           kind: m.kind === 'tour' ? 'tour' : 'match', tour: null,
+          cfg: validCfg(m.cfg) ? m.cfg : [3, 30, 5],          // match settings: goals to win, turn seconds, minutes
         };
         rooms.set(room.code, room);
       } else {
         room = rooms.get(String(m.code || '').toUpperCase().trim());
-        if (!room) { send(ws, { t: 'error', msg: 'No room with that code' }); room = null; return; }
+        if (!room) { send(ws, { t: 'error', code: 'noroom', msg: 'No room with that code' }); room = null; return; }
       }
       const old = room.players.get(cid);
       if (old) {                                   // re-join after a dropped connection
-        if (old.ws && old.ws !== ws) try { old.ws.close(); } catch (_) {}
+        // the same player opened the room somewhere else: tell the old screen so it doesn't fight back
+        if (old.ws && old.ws !== ws) { send(old.ws, { t: 'replaced' }); try { old.ws.close(); } catch (_) {} }
         old.ws = ws; old.online = true; me = old;
       } else {
         const isTour = room.kind === 'tour';
@@ -117,6 +120,12 @@ wss.on('connection', ws => {
         broadcast(room, roster(room));
         break;
       }
+      case 'cfg':                                    // only the host sets goals / turn timer / match time
+        if (me.cid !== room.host || room.started || !validCfg(m.cfg)) return;
+        room.cfg = m.cfg;
+        broadcast(room, roster(room));
+        break;
+      case 'hb': break;                              // heartbeat: keeps the free server awake in a quiet lobby
       case 'arena':                                  // only the host picks the stadium
         if (me.cid !== room.host || room.started || !validArena(m.arena)) return;
         room.arena = m.arena;

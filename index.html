@@ -113,6 +113,9 @@
   .tour-table td { padding: 6px 2px; border-top: 1px solid #edf1f6; text-align: center; }
   .tour-table td.n { text-align: left; }
   .tour-table tr.top td { color: #c08a00; }
+  .lobby-cfg { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; }
+  .lobby-cfg > span { font: 900 10px "Trebuchet MS", sans-serif; color: #8a97ab; letter-spacing: 1px; text-align: right; }
+  .lobby-cfg .seg button { padding: 7px 0; font-size: 13px; }
   .ot-players { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
   .ot-players span {
     padding: 6px 10px; border-radius: 14px; background: #2a3b55; color: #fff; font: 800 12px "Trebuchet MS", sans-serif;
@@ -386,6 +389,17 @@
       <div><div class="team-h" style="color:#e8414b">RED</div><button class="seat r" data-seat="0"></button><button class="seat r" data-seat="1"></button></div>
       <div><div class="team-h" style="color:#1fa4dc">BLUE</div><button class="seat b" data-seat="2"></button><button class="seat b" data-seat="3"></button></div>
     </div>
+    <!-- start right under the seats, so nobody has to scroll for it -->
+    <button class="btn" id="startBtn">START MATCH</button>
+    <div class="status ok" id="lobbyWait" style="color:#5b6b82"></div>
+    <div class="status" id="lobbyStatus"></div>
+    <!-- match settings: the host picks, everyone sees the same -->
+    <div class="label">MATCH SETTINGS · THE HOST (★) PICKS</div>
+    <div class="lobby-cfg">
+      <span>GOALS</span><div class="seg" id="lGoal"><button data-v="1">1</button><button data-v="3">3</button><button data-v="5">5</button></div>
+      <span>TIME</span><div class="seg" id="lClock"><button data-v="0">Off</button><button data-v="3">3m</button><button data-v="5">5m</button><button data-v="10">10m</button></div>
+      <span>TURN</span><div class="seg" id="lTimer"><button data-v="0">Off</button><button data-v="15">15s</button><button data-v="30">30s</button></div>
+    </div>
     <div class="label">STADIUM · THE HOST (★) PICKS</div>
     <div id="lobbyArena"></div>
     <div id="lobbyCoins">
@@ -393,9 +407,6 @@
       <div class="themes-grid"><div id="lobbyTheme0"></div><div id="lobbyTheme1"></div></div>
     </div>
     <p id="lobbyInfo" style="margin:12px 0 0;font-size:12px"></p>
-    <button class="btn" id="startBtn">START MATCH</button>
-    <div class="status ok" id="lobbyWait" style="color:#5b6b82"></div>
-    <div class="status" id="lobbyStatus"></div>
     <button class="btn alt" id="leaveBtn">LEAVE ROOM</button>
   </div>
 </div>
@@ -710,10 +721,13 @@ const net = {
   inMatch: false,     // an online match is running
   role: null,         // 'host' | 'client'
   ws: null, code: '', mySeat: -1, roster: null, url: '',
-  cid: (() => {       // id for this tab/phone, so a dropped connection can re-join its seat
+  // id for this phone, so a dropped connection (or a restarted app) gets its seat back.
+  // Kept in localStorage so it survives Android closing the app; ?cid= overrides it (testing several tabs).
+  cid: (() => {
     let c = null;
-    try { c = sessionStorage.getItem('ff_cid'); } catch (_) {}
-    if (!c) { c = Math.random().toString(36).slice(2) + Date.now().toString(36); try { sessionStorage.setItem('ff_cid', c); } catch (_) {} }
+    try { c = new URLSearchParams(location.search).get('cid') || sessionStorage.getItem('ff_cid') || localStorage.getItem('ff_cid'); } catch (_) {}
+    if (!c) c = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try { sessionStorage.setItem('ff_cid', c); if (!/[?&]cid=/.test(location.search)) localStorage.setItem('ff_cid', c); } catch (_) {}
     return c;
   })(),
 };
@@ -2234,7 +2248,7 @@ function drawHUD() {
     const on = (state === 'aim' || state === 'moving') && turn === t;
     ctx.fillStyle = TEAM[t].main;
     ctx.font = '900 12px "Trebuchet MS", sans-serif';
-    ctx.fillText(teamName(t), x, by + 13);
+    ctx.fillText(teamName(t), x, by + 13, 76);   // squeeze long names like "RAVI & VAISHU"
     ctx.font = '900 22px "Trebuchet MS", sans-serif';
     ctx.fillStyle = on ? '#fff' : TEAM[t].light;
     ctx.fillText(score[t], x, by + 32);
@@ -2530,27 +2544,29 @@ function defaultServer() {
 }
 function netSend(o) { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(o)); }
 
-let reconnectTimer = null, wantRoom = null;   // {type, code} to (re)join after connecting
+let reconnectTimer = null, wakeTimer = null;
+// Heartbeat: the free server goes to sleep when it hears nothing, even with friends waiting in a lobby
+setInterval(() => { if (net.on) netSend({ t: 'hb' }); }, 25000);
 function netConnect(onOpen) {
   if (net.ws && net.ws.readyState <= 1) { if (net.ws.readyState === 1) onOpen(); else net.ws.addEventListener('open', onOpen, { once: true }); return; }
   let ws;
-  try { ws = new WebSocket(net.url); } catch (e) { onlineStatus('Bad server address', true); return; }
+  try { ws = new WebSocket(net.url); } catch (e) { onlineStatus('Bad server address', true); net.on = false; return; }
   net.ws = ws;
-  ws.onopen = onOpen;
+  // the free server sleeps when nobody plays; waking it up takes up to a minute
+  clearTimeout(wakeTimer);
+  wakeTimer = setTimeout(() => { if (ws.readyState === 0) onlineStatus('Waking up the server… this can take up to a minute ⏳'); }, 3500);
+  ws.onopen = () => { clearTimeout(wakeTimer); onOpen(); };
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } onNetMessage(m); };
   ws.onerror = () => {};
   ws.onclose = () => {
+    clearTimeout(wakeTimer);
     if (net.ws !== ws) return;
     net.ws = null;
-    if (!net.on) { onlineStatus('Could not reach the server', true); return; }
+    // never got into a room: just say so (don't keep retrying a room that doesn't exist)
+    if (!net.on || !net.code) { net.on = false; onlineStatus("Couldn't reach the server. Check your internet and try again.", true); return; }
     // dropped while in a room: keep trying to get back in (for 30 seconds)
     if (!net.lostAt) net.lostAt = performance.now();
-    if (performance.now() - net.lostAt > 30000) {
-      leaveRoom();
-      state = 'menu'; ball = null; pieces = []; bodies = []; pauseBtn.style.display = 'none';
-      hideAll(); show('online'); onlineStatus('Lost connection to the server', true);
-      return;
-    }
+    if (performance.now() - net.lostAt > 30000) return backToOnline('Lost connection to the server. Check your internet, then join again with the code.');
     lobbyStatus('Connection lost, reconnecting…');
     if (net.inMatch) say('Connection lost, reconnecting…', viewTeam(), 3);
     clearTimeout(reconnectTimer);
@@ -2561,11 +2577,23 @@ function netConnect(onOpen) {
 function onNetMessage(m) {
   switch (m.t) {
     case 'error':
+      if (net.code && m.code === 'noroom') {
+        // coming back to a room that no longer exists (the server restarted or slept): start over
+        backToOnline('That room has closed (the server restarted). Create a new room to play again.');
+        break;
+      }
       onlineStatus(m.msg, true); lobbyStatus(m.msg);
       if (!net.code) { net.on = false; }
       break;
+    case 'replaced':
+      // this player opened the room on another tab/phone: hand over quietly instead of fighting it
+      // (drop the socket first, so leaving doesn't also remove the player from the other screen)
+      if (net.ws) { const ws = net.ws; net.ws = null; try { ws.close(); } catch (_) {} }
+      backToOnline('You joined this room from another screen, so this one has left it.');
+      break;
     case 'joined':
       net.on = true; net.code = m.code; net.lostAt = 0;
+      try { localStorage.setItem('ff_lastroom', JSON.stringify({ code: m.code, at: Date.now() })); } catch (_) {}
       lobbyStatus(''); onlineStatus('');
       if (!net.inMatch) { hideAll(); show('lobby'); }
       net.rejoin = m.started && !net.inMatch;   // came back into a running match
@@ -2589,14 +2617,13 @@ function onNetMessage(m) {
     case 'start': beginOnlineMatch(); break;
     case 'lobby':
       if (realNames) { names = realNames; realNames = null; }   // after a tournament match
-      net.inMatch = false; state = 'menu'; ball = null; pieces = []; bodies = [];
+      restoreLocalAfterOnline();
+      net.inMatch = false; state = 'menu'; ball = null; pieces = []; bodies = []; localSim = null; aim = null;
       pauseBtn.style.display = 'none'; chatBtn.style.display = 'none';
       hideAll(); show('lobby');
       break;
     case 'hostLeft':
-      leaveRoom();
-      onlineStatus('The host left, so the match ended', true);
-      hideAll(); show('online');
+      backToOnline('The host left, so the match ended.');
       break;
     case 'snap': if (net.role === 'client' && net.inMatch) applySnap(m); break;
     case 'shotStart': if (net.role === 'client' && net.inMatch) onShotStart(m); break;
@@ -2703,8 +2730,10 @@ function onShotStart(m) {
   startLocalSim(m.n, false, () => sfx.shoot(m.p), m.b);
 }
 
+let lastSnapAt = 0;      // when the host's last update arrived (to notice a frozen host)
 function applySnap(m) {
   const s = m.s;
+  lastSnapAt = performance.now();
   if (s.nm) names = s.nm;
   state = s.st; mode = s.md; turn = s.tn; activeSeat = s.as; passUsed = s.pu;
   // celebration: keep my own pick shown while the host hears about it
@@ -2747,7 +2776,13 @@ function applySnap(m) {
     if (e[0] === 's' && sfx[e[1]]) { sfx[e[1]](...e[2]); if (e[1] === 'goal' && navigator.vibrate) navigator.vibrate([80, 60, 160]); }
     else if (e[0] === 'c') burstConfetti(e[1], e[2]);
   }
-  if (state !== 'aim' || activeSeat !== net.mySeat) { pendingShot = false; if (state !== 'aim') aim = null; }
+  if (state !== 'aim' || activeSeat !== net.mySeat) {
+    pendingShot = false;
+    // my turn ended (e.g. the timer ran out) while I was still pulling: drop the pull,
+    // so letting go doesn't fire a "ghost" shot the host would refuse
+    if (aim && !simming) { aim = null; netSend({ t: 'aim', i: -1 }); }
+    selected = null;
+  }
   if (state !== 'over' && $('over').classList.contains('show')) hideAll();   // host started a rematch
 }
 function clientTick(dt) {
@@ -2769,6 +2804,12 @@ function clientTick(dt) {
   if (formationTimer > 0) formationTimer -= dt;
   if (celeb && celeb.pick >= 0) celeb.age += dt;
   if (pendingShot && performance.now() - pendingShotAt > 2000) pendingShot = false;   // host said no
+  // The host's phone runs the match: if its updates stop (screen locked, app in the background),
+  // say so instead of just freezing
+  if (net.ws && state !== 'over' && performance.now() - lastSnapAt > 3500) {
+    const host = net.roster && net.roster.players.find(p => p.cid === net.roster.host);
+    comment = { text: `Waiting for ${host ? host.name.toUpperCase() : 'the host'}'s phone… (their app must stay open)`, team: viewTeam(), t: 1, dur: 1.2 };
+  }
   updatePings(dt);
 }
 
@@ -2844,6 +2885,11 @@ function renderLobby() {
   // the host picks the stadium for everyone
   renderArenaPicker($('lobbyArena'), currentArena().id, r.host === net.cid && !r.started,
     id => netSend({ t: 'arena', arena: id }));
+  // match settings: the host's choice, shown the same on every phone
+  const cfg = roomCfg(), hostHere = r.host === net.cid && !r.started;
+  [['lGoal', cfg[0]], ['lTimer', cfg[1]], ['lClock', cfg[2]]].forEach(([id, v]) =>
+    $(id).querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.v === v); b.disabled = !hostHere && +b.dataset.v !== v; }));
+  const cfgText = `first to ${cfg[0]} · ${cfg[2] ? cfg[2] + ' min' : 'no clock'} · ${cfg[1] ? cfg[1] + 's turns' : 'no turn timer'}`;
   // online tournament room: player list + bracket instead of seats and coin themes
   const tourRoom = r.kind === 'tour';
   $('otBox').style.display = tourRoom ? 'block' : 'none';
@@ -2852,9 +2898,7 @@ function renderLobby() {
   $('seatHint').style.display = tourRoom ? 'none' : '';
   if (tourRoom) {
     $('startBtn').style.display = 'none';
-    $('lobbyInfo').innerHTML = `Every match: first to ${settings.goalsToWin} · ` +
-      `${settings.matchMins ? settings.matchMins + ' min' : 'no clock'} · ${settings.turnTime ? settings.turnTime + 's turns' : 'no turn timer'}<br>` +
-      `2 players per match (RED vs BLUE), everyone else watches live.`;
+    $('lobbyInfo').innerHTML = `Every match: ${cfgText}<br>2 players per match (RED vs BLUE), everyone else watches live.`;
     return renderTourLobby();
   }
   // each team picks its own coin style + names on/off; you can only change your own team's
@@ -2868,9 +2912,7 @@ function renderLobby() {
   $('startBtn').style.display = isHost ? 'block' : 'none';
   $('startBtn').disabled = !ready; $('startBtn').style.opacity = ready ? 1 : 0.5;
   $('lobbyWait').textContent = isHost ? (ready ? '' : 'Waiting for a player on each team…') : 'Waiting for the host (★) to start…';
-  $('lobbyInfo').innerHTML = `${counts[0]} vs ${counts[1]} · first to ${settings.goalsToWin} · ` +
-    `${settings.matchMins ? settings.matchMins + ' min' : 'no clock'} · ` +
-    `${settings.turnTime ? settings.turnTime + 's turns' : 'no turn timer'}<br>` +
+  $('lobbyInfo').innerHTML = `${counts[0]} vs ${counts[1]} · ${cfgText}<br>` +
     `Teammates take turns and can flick any of their team's discs. On your turn you can also PASS it to your teammate.`;
 }
 document.querySelectorAll('.seat').forEach(btn => btn.addEventListener('click', () => netSend({ t: 'seat', seat: +btn.dataset.seat })));
@@ -2956,11 +2998,19 @@ $('otEnd').onclick = () => {
 };
 }
 // host, when a tournament match starts: the two players become the RED and BLUE teams
-function otMatchNames() {
-  if (net.role !== 'host' || !isTourRoom() || !hostTour || hostTour.current == null) return;
-  const m = hostTour.matches[hostTour.current];
-  if (!realNames) realNames = names;
-  names = { teams: [hostTour.players[m.a], hostTour.players[m.b]], players: [['', '', '', '', ''], ['', '', '', '', '']] };
+// Host, as a match starts: the team names are the real players in this room
+// (tournament: the two players, coins show stars; normal room: "RAVI & VAISHU" etc.)
+function setOnlineMatchNames() {
+  if (net.role !== 'host') return;
+  const base = onlineSaved ? onlineSaved.names : names;
+  if (isTourRoom() && hostTour && hostTour.current != null) {
+    const m = hostTour.matches[hostTour.current];
+    names = { teams: [hostTour.players[m.a], hostTour.players[m.b]], players: [['', '', '', '', ''], ['', '', '', '', '']] };
+    return;
+  }
+  const team = t => net.roster.players.filter(p => (p.seat >> 1) === t && p.seat >= 0).sort((a, b) => a.seat - b.seat)
+    .map(p => p.name.toUpperCase()).join(' & ');
+  names = { teams: [team(0) || base.teams[0], team(1) || base.teams[1]], players: base.players };
 }
 
 function beginOnlineMatch() {
@@ -2968,9 +3018,12 @@ function beginOnlineMatch() {
   hideAll();
   pauseBtn.style.display = 'flex'; chatBtn.style.display = 'block';
   for (const k in remoteAims) delete remoteAims[k];
-  pings = []; pendingShot = false; zoom = 1; emptySince = [0, 0]; localSim = null;
+  pings = []; pendingShot = false; zoom = 1; emptySince = [0, 0]; localSim = null; lastSnapAt = performance.now();
   cpu = null; cpuAim = null; tourLeaveMatch();
-  otMatchNames();
+  // play with the room's settings; this phone's own settings + names come back afterwards
+  saveLocalForOnline();
+  [settings.goalsToWin, settings.turnTime, settings.matchMins] = roomCfg();
+  setOnlineMatchNames();
   if (net.role === 'host') startMatch();
   else { state = 'intro'; ball = null; pieces = []; bodies = []; resetStats(); }
 }
@@ -2980,8 +3033,32 @@ function leaveRoom() {
   net.on = false; net.inMatch = false; net.role = null; net.code = ''; net.roster = null; net.mySeat = -1; net.lostAt = 0;
   chatBtn.style.display = 'none'; hideChat();
   hostTour = null;
+  restoreLocalAfterOnline();
   if (realNames) { names = realNames; realNames = null; }
+  try { localStorage.removeItem('ff_lastroom'); } catch (_) {}
 }
+// Leave the room and show the online screen with a message (room closed, host left, ...)
+function backToOnline(text) {
+  leaveRoom();
+  state = 'menu'; paused = false; ball = null; pieces = []; bodies = []; pauseBtn.style.display = 'none';
+  hideAll(); show('online'); onlineStatus(text, true);
+}
+
+// An online match uses the room's settings (and the host's names): keep this phone's own
+// settings + names safe, and put them back afterwards so the 1-phone game is unchanged.
+let onlineSaved = null;
+function saveLocalForOnline() {
+  if (!onlineSaved) onlineSaved = { settings: { ...settings }, names };
+}
+function restoreLocalAfterOnline() {
+  if (!onlineSaved) return;
+  Object.assign(settings, onlineSaved.settings);
+  names = onlineSaved.names;
+  onlineSaved = null;
+}
+// The room's match settings: goals to win, turn timer, match minutes (the host picks them)
+const roomCfg = () => net.roster && Array.isArray(net.roster.cfg) ? net.roster.cfg : [settings.goalsToWin, settings.turnTime, settings.matchMins];
+const myCfg = () => [settings.goalsToWin, settings.turnTime, settings.matchMins];
 function setOverButtons() {
   const online = net.inMatch;
   // online tournament: no rematch; the host's CONTINUE takes everyone back to the bracket
@@ -3340,19 +3417,39 @@ function readOnlineForm() {
   net.url = $('serverUrl').value.trim();
   try { localStorage.setItem('ff_myname', $('myName').value.trim()); localStorage.setItem('ff_server', net.url); } catch (_) {}
 }
-$('onlineBtn').onclick = () => { audio(); onlineStatus(''); hideAll(); show('online'); };
+$('onlineBtn').onclick = () => {
+  audio(); onlineStatus(''); hideAll(); show('online');
+  // the app was closed while in a room (e.g. Android killed it): offer to go straight back
+  try {
+    const last = JSON.parse(localStorage.getItem('ff_lastroom'));
+    if (last && Date.now() - last.at < 20 * 60000 && !net.on) {
+      $('joinCode').value = last.code;
+      const el = $('onlineStatus'); el.className = 'status ok';
+      el.textContent = `You were in room ${last.code}: tap JOIN to go back in.`;
+    }
+  } catch (_) {}
+};
 $('onlineBack').onclick = () => { leaveRoom(); hideAll(); show('menu'); };
 $('createBtn').onclick = () => {
   audio(); readOnlineForm(); onlineStatus('Connecting…');
   net.on = true; net.code = '';
   // the room starts on the host's favourite stadium (they can change it in the lobby)
-  netConnect(() => netSend({ t: 'create', cid: net.cid, name: myNameVal(), arena: localArena }));
+  netConnect(() => netSend({ t: 'create', cid: net.cid, name: myNameVal(), arena: localArena, cfg: myCfg() }));
 };
+// lobby match settings (only the host's taps count; the server checks too)
+for (const [id, k] of [['lGoal', 0], ['lTimer', 1], ['lClock', 2]]) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || !net.roster || net.roster.host !== net.cid) return;
+    const cfg = roomCfg().slice(); cfg[k] = +b.dataset.v;
+    netSend({ t: 'cfg', cfg });
+  });
+}
 // Online tournament room: up to 8 friends, 2 play each match and the rest watch
 $('createTourBtn').onclick = () => {
   audio(); readOnlineForm(); onlineStatus('Connecting…');
   net.on = true; net.code = '';
-  netConnect(() => netSend({ t: 'create', kind: 'tour', cid: net.cid, name: myNameVal(), arena: localArena }));
+  netConnect(() => netSend({ t: 'create', kind: 'tour', cid: net.cid, name: myNameVal(), arena: localArena, cfg: myCfg() }));
 };
 $('joinBtn').onclick = () => {
   audio(); readOnlineForm();
@@ -3367,6 +3464,36 @@ $('startBtn').onclick = () => { audio(); lobbyStatus(''); netSend({ t: 'start' }
 $('leaveBtn').onclick = () => { leaveRoom(); hideAll(); show('online'); };
 // a room link like  http://server:8080/?room=ABCD  fills in the code
 try { const rc = new URLSearchParams(location.search).get('room'); if (rc) { $('joinCode').value = rc.toUpperCase(); hideAll(); show('online'); } } catch (_) {}
+
+// ----- Android back button -----
+// Without this, one press closes the app (and drops you from an online match).
+// Now: back from a screen = go back; in a game = open the pause / leave menu;
+// on the main menu = press twice to exit.
+let lastBackAt = 0;
+function toast(text) {
+  const d = document.createElement('div');
+  d.textContent = text;
+  chatFeed.appendChild(d);
+  setTimeout(() => { d.style.opacity = '0'; }, 1600);
+  setTimeout(() => d.remove(), 2000);
+}
+function onBackButton() {
+  hideChat();
+  const shown = id => $(id).classList.contains('show');
+  if (['names', 'themes', 'arenasScreen', 'cpuScreen', 'tourScreen'].some(shown)) { hideAll(); show('menu'); return; }
+  if (shown('online')) { leaveRoom(); hideAll(); show('menu'); return; }
+  if (shown('lobby')) { if (confirm('Leave this room?')) { leaveRoom(); hideAll(); show('online'); } return; }
+  if (shown('pause')) { $('resumeBtn').click(); return; }
+  if (shown('over')) { $('menuBtn2').click(); return; }
+  if (state !== 'menu') { pauseBtn.onclick(); return; }   // in a game: pause (online: the leave menu)
+  if (Date.now() - lastBackAt < 2000) { const A = window.Capacitor.Plugins.App; if (A && A.exitApp) A.exitApp(); return; }
+  lastBackAt = Date.now();
+  toast('Press back again to exit');
+}
+try {
+  const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (CapApp && CapApp.addListener) CapApp.addListener('backButton', onBackButton);
+} catch (_) {}
 
 document.addEventListener('visibilitychange', () => {
   if (net.inMatch) return;   // online: keep going (the server keeps your seat if the phone drops)
